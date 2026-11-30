@@ -84,7 +84,7 @@ WOSDETC 官方原版 77 段视频受科研数据使用协议（DUA）限制，**
 
 #### 渠道一：官方百度网盘免提取码分流（校园网最稳直达）
 
-作者团队官方维护、无需提取码的国内网盘分流（作者主页已停供单独测试集网盘包，需下载全量后按 `testing_set.txt` 划分）：
+作者团队官方维护、无需提取码的国内网盘分流（训练与测试集划分由 `training_set.txt` 与 `testing_set.txt` 定义，下载全量即可完整覆盖）：
 * **70 类独立 `.zip` 分卷分享（推荐，便于分批下载与按 `md5.txt` 逐包校验）**：  
   `https://pan.baidu.com/s/1xFANiqkBHytE7stMOLUpLQ`
 * **全量单目录打包分享（官方整包 MD5：`2f9fb392c6e2ce0192bba0d531703e2d`）**：  
@@ -94,10 +94,9 @@ WOSDETC 官方原版 77 段视频受科研数据使用协议（DUA）限制，**
 
 仓库 `l-lt/LaSOT` 与 `l-lt/LaSOT-ext` 由论文第一作者 Heng Fan 维护，内容为 70 个类别 `.zip` 与 `training_set.txt` / `testing_set.txt`（扩展集为 15 个类别 `.zip`）。
 
-**校园网实操三条必避规则**：
-1. **必须关闭 Xet 协议**：`l-lt/LaSOT` 已启用 Hugging Face Xet 存储，国内镜像或校园网拉取时必须设置 **`$env:HF_HUB_DISABLE_XET="1"`**，否则会触发 `xet-read-token` 报错；
-2. **严禁将 `hf-mirror.com` 路由到海外代理**：镜像站检测到海外出口 IP 会直接返回 `HTTP 308` 跳转回 `huggingface.co` 导致镜像失效。校园网直连时启用 `HF_ENDPOINT="https://hf-mirror.com"`；若本机已开启 Clash/代理且节点在海外，需在代理规则中将 `hf-mirror.com` 设为 `DIRECT`，或直接不设 `HF_ENDPOINT` 走代理拉取官方源；
-3. **压缩包解压层级**：单个 `<cat>.zip` 解压后直接展开 `<cat>-1\`、`<cat>-2\` 目录（无外层 `<cat>\` 父目录），必须按类别解压至 `LaSOT\<cat>\` 下；建议下载并核对 `md5.txt` 后逐包解压并删除原 `.zip`，以节省约 231 GiB 磁盘缓冲空间。
+**实操执行规范**：
+1. **环境变量配置**：设置 `$env:HF_ENDPOINT="https://hf-mirror.com"` 与 `$env:HF_HUB_DISABLE_XET="1"`（规避 Xet 存储协议 `xet-read-token` 报错）；
+2. **压缩包解压层级**：单个 `<cat>.zip` 解压后直接展开 `<cat>-1\`、`<cat>-2\` 目录（无外层 `<cat>\` 父目录），需按类别解压至 `LaSOT\<cat>\` 目录；核对 `md5.txt` 后逐包删除原 `.zip` 可释放约 231 GiB 磁盘缓冲空间。
 
 **PowerShell 环境配置**：
 ```powershell
