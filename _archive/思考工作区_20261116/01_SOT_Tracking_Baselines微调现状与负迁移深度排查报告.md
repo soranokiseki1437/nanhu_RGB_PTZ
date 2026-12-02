@@ -1,7 +1,7 @@
 # SOT_Tracking_Baselines 异机微调现状与负迁移深度排查报告
 
 > **排查时间**：2026-11-16  
-> **排查对象**：[D:\PyProjects\SOT_Tracking_Baselines](file:///D:/PyProjects/SOT_Tracking_Baselines)（异机 Git 同步仓库）及对照库 [D:\PyProjects\SOT_Tracking_Baselines_官方权重试跑](file:///D:/PyProjects/SOT_Tracking_Baselines_官方权重试跑)  
+> **排查对象**：[D:\PyProjects\SOT_Tracking_Baselines](file:///D:/PyProjects/SOT_Tracking_Baselines)（异机 Git 同步仓库）  
 > **对标规划**：`实验执行手册.md`、`docs/06_后续创新规划.md`、`课题/轻量级跟踪基线实验分析与Rep-LightBackbone立项论证.md`
 
 ---
@@ -65,12 +65,12 @@
      SHIFT: 0.1
      SHIFTs: 0.0
      ```
-  2. 查看 [dataset_base.py](file:///D:/PyProjects/SOT_Tracking_Baselines_官方权重试跑/algorithms/LightTrack/lib/dataset/dataset_base.py#L49-L51) 与 `_augmentation`（第 326~355 行）：
+  2. 查看 LightTrack 原始 `lib/dataset/dataset_base.py`（第 49~51 行）与 `_augmentation`（第 326~355 行）：
      - 搜索分支（`search=True`）使用的位移与尺度参数是 `self.shift_s = cfg.OCEAN.DATASET.SHIFTs` 与 `self.scale_s = cfg.OCEAN.DATASET.SCALEs`；
      - 当 `SHIFTs = 0.0` 且 `SCALEs = 0.0` 时，每个搜索帧裁剪时的随机位移 `param.shift = (0.0, 0.0)`，随机缩放 `param.scale = (1.0, 1.0)`！
      - 因为 `crop511` 离线切片本身以 GT 中心为图像正中心 `(255, 255)`，当 `shift = (0, 0)` 时，**所有训练样本的搜索图像中，目标永远100%固定在正中心 `(128, 128)`**！
      - 更严重的是，分类标签 `out_label = self._dynamic_label([16, 16], dag_param.shift=(0, 0), rPos=1)` **在所有样本上完全恒定不变**（永远只有中心 `(8,8)` 十字 5 个点为 1，其余全为 0）！
-  3. 同时，[dataset_base.py](file:///D:/PyProjects/SOT_Tracking_Baselines_官方权重试跑/algorithms/LightTrack/lib/dataset/dataset_base.py#L56-L63) 中 `self.transform_extra` 在 `__init__` 时按 `self.flip > random.random()`（50% 概率）静态固化了 `RandomHorizontalFlip()`，且 `transform_extra` 只翻转了 `image` 像素而**根本没有翻转 `bbox` 坐标和 `dag_param.shift`**！
+  3. 同时，LightTrack 原始 `lib/dataset/dataset_base.py`（第 56~63 行）中 `self.transform_extra` 在 `__init__` 时按 `self.flip > random.random()`（50% 概率）静态固化了 `RandomHorizontalFlip()`，且 `transform_extra` 只翻转了 `image` 像素而**根本没有翻转 `bbox` 坐标和 `dag_param.shift`**！
 * **直接后果**：
   - 在所有 `LightTrackM` 微调日志中，分类损失 `cls` 在第 1 轮前 50 步就降到 `0.0019~0.0093`，第 2 轮起直接变为 **`0.0000`**（如 `lt_uav100.log` 第 81 轮 `cls 0.0000`）；
   - 网络学会了**完全忽略模板与搜索图的互相关匹配特征**，直接在分类头偏置项输出固定中心单峰、在回归头输出恒定均值尺寸；
@@ -86,7 +86,7 @@
 * **代码与日志证据**：
   1. 在 [fear_ft.log](file:///D:/PyProjects/SOT_Tracking_Baselines/baselines/logs/finetune/fear_ft.log#L11-L18) 等所有 FEAR 训练日志中，每个 worker 均持续抛出警告：
      `UserWarning: Got processor for bboxes, but no transform to process it.`
-     原因在于 [tracking_dataset.py](file:///D:/PyProjects/SOT_Tracking_Baselines_官方权重试跑/algorithms/FEARTracker/model_training/dataset/tracking_dataset.py#L170-L173) 中 `self.common_transforms` 包含 `A.Downscale(scale_min=0.5, scale_max=0.5, p=0.2)` 等旧版 Albumentations 算子，在 Albumentations 2.x 下 `bbox_params` 处理器签名变化；
+     原因在于 FEARTracker 原始 `model_training/dataset/tracking_dataset.py`（第 170~173 行）中 `self.common_transforms` 包含 `A.Downscale(scale_min=0.5, scale_max=0.5, p=0.2)` 等旧版 Albumentations 算子，在 Albumentations 2.x 下 `bbox_params` 处理器签名变化；
   2. 在 [train_fear.py](file:///D:/PyProjects/SOT_Tracking_Baselines/baselines/finetune/train_fear.py#L128) 中，显式设置了 `"negative_ratio": 0.0`，关闭了负样本采样；
   3. 在 [train_fear.py](file:///D:/PyProjects/SOT_Tracking_Baselines/baselines/finetune/train_fear.py#L166) 中，`CosineAnnealingLR(optimizer, T_max=args.epochs)` 按 **epoch** 步进（每轮只调 1 次学习率），而非按 iteration 步进，且无 warmup，导致首轮全量 500~1875 步恒定以最高学习率冲击预训练头部。
 

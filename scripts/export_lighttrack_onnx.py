@@ -46,7 +46,7 @@ def main():
     ap = argparse.ArgumentParser(description="Export LightTrackM to static ONNX models")
     ap.add_argument(
         "--lighttrack-root",
-        default=r"D:\PyProjects\SOT_Tracking_Baselines_官方权重试跑\algorithms\LightTrack",
+        required=True,
         help="Path to LightTrack algorithm root",
     )
     ap.add_argument(

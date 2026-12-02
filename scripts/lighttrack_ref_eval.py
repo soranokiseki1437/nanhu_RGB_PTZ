@@ -198,7 +198,7 @@ def main():
     ap.add_argument("--backend", choices=["torch", "onnx"], required=True, help="Inference backend")
     ap.add_argument(
         "--lighttrack-root",
-        default=r"D:\PyProjects\SOT_Tracking_Baselines_官方权重试跑\algorithms\LightTrack",
+        required=True,
         help="Path to LightTrack algorithm root",
     )
     ap.add_argument("--weights", default="weights/sot/lighttrack_m.pth", help="Path to weights (.pth)")

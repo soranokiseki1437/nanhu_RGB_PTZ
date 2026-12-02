@@ -9,7 +9,7 @@
 > - 离线评测与标定工具：[tools/test_sot_tracker.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/tools/test_sot_tracker.cpp) 及评测报告 [results/lighttrack/](file:///d:/PyProjects/RGB_PTZ_Integrated/results/lighttrack/)
 > - 主工程双内核集成：[objecttracker.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/objecttracker.cpp)（DSST 与 LightTrack 双内核分派）、[trackingcontroller.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/trackingcontroller.cpp)（引擎注入与飞行记录）与 [mainwindow.ui](file:///d:/PyProjects/RGB_PTZ_Integrated/mainwindow.ui)（内核选择控件）
 > - 待执行项：整机外场实机联调闭环验证
-> **算法事实源**：`D:\PyProjects\SOT_Tracking_Baselines_官方权重试跑\algorithms\LightTrack\lib\tracker\lighttrack.py`、`...\lib\utils\utils.py`（`get_subwindow_tracking`、`python2round`、`cxy_wh_2_rect`）、`...\experiments\test\OTB\LightTrack.yaml`；评测协议事实源 `...\evaluation\run_eval.py`、`...\evaluation\metrics.py`、`...\evaluation\trackers\lighttrack_adapter.py`
+> **算法事实源**：LightTrack 官方 `lib/tracker/lighttrack.py`、`lib/utils/utils.py`（`get_subwindow_tracking`、`python2round`、`cxy_wh_2_rect`）、`experiments/test/OTB/LightTrack.yaml`；评测协议事实源 `D:\PyProjects\SOT_Tracking_Baselines\baselines\evaluation\run_eval.py`、`metrics.py`、`trackers\lighttrack_adapter.py`
 
 ---
 
@@ -31,8 +31,8 @@
 | :--- | :--- |
 | 工程根目录 | `D:\PyProjects\RGB_PTZ_Integrated` |
 | Python | `D:\miniconda3\envs\anti_uav_yolo\python.exe`（torch 2.14.1+cu130，已含 `onnx`、`onnxruntime`（仅 CPU EP）、`easydict`、`yaml`、`scipy`、`cv2`；`onnxsim` 未安装） |
-| LightTrack 源码根 | `D:\PyProjects\SOT_Tracking_Baselines_官方权重试跑\algorithms\LightTrack` |
-| 官方权重 | `D:\PyProjects\SOT_Tracking_Baselines_官方权重试跑\checkpoints\lighttrack\LightTrackM.pth` |
+| LightTrack 源码根 | 由 `--lighttrack-root` 显式指定（外部 LightTrack 仓库目录） |
+| 官方权重 | LightTrackM 官方预训练权重 |
 | 工程内权重归档 | `weights/sot/lighttrack_m.pth` |
 | 数据集 | `datasets/Anti-UAV/tracking/Anti-UAV-Tracking-V0/videoXX/*.jpg`，`datasets/Anti-UAV/tracking/Anti-UAV-Tracking-V0GT/videoXX_gt.txt`（XX = 01…20） |
 | Qt / MinGW | `D:\Qt\6.12.0\mingw_64\bin`、`D:\Qt\Tools\mingw1310_64\bin` |
@@ -73,10 +73,9 @@ Python 脚本统一在工程根目录执行；`SOT_Tracking_Baselines` 目录中
 
 | 来源 | AUC | DP@20 | Mean CLE | Lost Rate | SR@0.50 | SR@0.75 | 说明 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| 基准 A：`SOT_Tracking_Baselines_官方权重试跑\results\benchmark_summary.csv` | 52.24% | 66.06% | 131.49 px | 14.16% | 64.98% | 41.68% | Windows 本机，26.88 ms / 37.2 FPS（计时含 `cv2.imread` 与 Python 前后处理） |
-| 基准 B：`SOT_Tracking_Baselines\baselines\results\benchmark_summary.csv` | 51.69% | 65.31% | 146.74 px | 15.57% | 64.29% | 41.18% | 16.66 ms 模型时延 / 50.9 E2E FPS |
+| 基准：`SOT_Tracking_Baselines\baselines\results\benchmark_summary.csv` | 51.69% | 65.31% | 146.74 px | 15.57% | 64.29% | 41.18% | 16.66 ms 模型时延 / 50.9 E2E FPS |
 
-两组基准使用同一权重、同一超参、同一数据，AUC 相差 0.55 点、DP@20 相差 0.75 点、Mean CLE 相差 15.25 px（11.6%）、Lost Rate 相差 1.41 点。该差异为同一算法在不同硬件/数值环境下的跟踪轨迹发散量，作为闭环指标对齐容差的依据（见 4.2 节）。
+同一算法在不同硬件/数值环境下可能存在轻微轨迹发散差异，因此后续以 L3 开环回放验证数值正确性，L4 闭环指标作为整体一致性判据。
 
 ### 3.5 评测协议（`run_eval.py` + `metrics.py`）
 
@@ -122,7 +121,7 @@ Python 脚本统一在工程根目录执行；`SOT_Tracking_Baselines` 目录中
 
 取值依据：云台伺服控制周期 ≤ 20 ms；既有检查点以 ≤ 5 ms 作为机电伺服硬实时要求；方案 05 的 RK3588 目标为 ≤ 5.0 ms。2.1 ms 的计时口径在工程内无对应脚本，以 T1 的 C++ 实测为准，并在汇报中同时给出 T1/T2/T3 与对应 EP（DirectML、CPU）。T1 超过 5.0 ms 时的处置顺序：① 确认 DirectML EP 实际生效且无 CPU 回退（`--strict-gpu`）；② 改用 `IoBinding` 将输入输出绑定到设备内存；③ 仍超限则按停止条件汇报。
 
-### 4.2 精度判据（容差由 3.4 节两组基准的差异量标定）
+### 4.2 精度判据
 
 | 层级 | 比较对象 | 通过标准 |
 | :---: | :--- | :--- |
@@ -147,13 +146,11 @@ ONNX 搜索图输出 `cls_logit`（未经 sigmoid），`reg_dist`；sigmoid 在 
 
 ### 5.1 权重归档
 
-```
-Copy-Item "D:\PyProjects\SOT_Tracking_Baselines_官方权重试跑\checkpoints\lighttrack\LightTrackM.pth" weights\sot\lighttrack_m.pth
-```
+将官方预训练权重 `LightTrackM.pth` 归档至 `weights\sot\lighttrack_m.pth`。
 
 ### 5.2 导出脚本 `scripts/export_lighttrack_onnx.py`
 
-参数：`--lighttrack-root`（默认见第二节）、`--weights`（默认 `weights/sot/lighttrack_m.pth`）、`--out-dir`（默认 `models`）。
+参数：`--lighttrack-root`（必填，LightTrack 源码目录）、`--weights`（默认 `weights/sot/lighttrack_m.pth`）、`--out-dir`（默认 `models`）。
 
 ```python
 import os, sys, argparse, torch, torch.nn as nn
@@ -181,7 +178,7 @@ class SearchBranch(nn.Module):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lighttrack-root", default=r"D:\PyProjects\SOT_Tracking_Baselines_官方权重试跑\algorithms\LightTrack")
+    ap.add_argument("--lighttrack-root", required=True)
     ap.add_argument("--weights", default="weights/sot/lighttrack_m.pth")
     ap.add_argument("--out-dir", default="models")
     a = ap.parse_args()
@@ -665,7 +662,7 @@ AMFT 默认 `τ0 = 0.65`、`α = 0.5` 以 DSST 的 PSR 分布标定。LightTrack
 
 | WP | 内容 | 前置 | 完成判据 |
 | :---: | :--- | :--- | :--- |
-| WP0 | 5 节：权重归档、导出、E1–E3、Python 参考评测（torch/onnx）、L2 | — | E1–E3、L2 通过；torch 参考指标处于基准 A/B 外延 ±1.0 点内 |
+| WP0 | 5 节：权重归档、导出、E1–E3、Python 参考评测（torch/onnx）、L2 | — | E1–E3、L2 通过；torch 参考指标处于基准 ±1.0 点内 |
 | WP1 | 7 节：`ISotTracker.h`、`onnxsottracker.*` | WP0 | 工具工程编译 0 错误 0 警告 |
 | WP2 | 8 节：`test_sot_tracker`、开环回放、闭环评测 | WP1 | L3（`--cpu` 与 DirectML）、L4、F1–F3、S1 通过 |
 | WP3 | 9.1–9.6、9.8：ObjectTracker 分派、控制器注入、飞行记录 | WP2 | 主工程编译 0 错误 0 警告；DSST 回归 G1 通过 |
@@ -681,7 +678,7 @@ AMFT 默认 `τ0 = 0.65`、`α = 0.5` 以 DSST 的 PSR 分布标定。LightTrack
 | E1 | 导出 | 张量签名 | 与 6.1 节一致，无动态维度 | `verify_lighttrack_onnx.py` |
 | E2 | 导出 | 算子集合与 opset | 无控制流/自定义域；opset = 17 | 同上 |
 | E3 | 导出 | 数值误差 | 相对 `max|ref|` ≤ 1e-5 | 同上 |
-| R1 | 参考 | PyTorch 参考指标 | AUC/DP@20/Lost 在基准 A、B 外延 ±1.0 点内 | `lighttrack_ref_eval.py --backend torch` |
+| R1 | 参考 | PyTorch 参考指标 | AUC/DP@20/Lost 在基准 ±1.0 点内 | `lighttrack_ref_eval.py --backend torch` |
 | L2 | 精度 | Python 闭环 torch vs onnx | 4.2 节 L2 容差 | 两份 `summary.json` 对比 |
 | L3 | 精度 | C++ 开环回放 | 8.3 节 L3-1…L3-5（`--cpu` 与 DirectML 各一次） | `test_sot_tracker --replay` |
 | L4 | 精度 | C++ 闭环 vs torch 参考 | 4.2 节 L4 容差 | `test_sot_tracker` |
@@ -702,7 +699,7 @@ AMFT 默认 `τ0 = 0.65`、`α = 0.5` 以 DSST 的 PSR 分布标定。LightTrack
 
 ### 13.3 已知约束
 
-1. 精度上限由 LightTrackM 官方权重决定（基准 A/B：AUC 51.7–52.2%，Lost Rate 14.2–15.6%），本方案目标为 C++ 数值与协议对齐；精度提升归属方案 06。
+1. 精度上限由 LightTrackM 官方权重决定（基准：AUC 51.69%，Lost Rate 15.57%），本方案目标为 C++ 数值与协议对齐；精度提升归属方案 06。
 2. OPE 评测（单次初始化、不重捕）与 AMFT + YOLO 协同闭环的指标分别统计，不混报。
 3. RK3588 移植时，256、288 两个搜索模型分别量化为 RKNN，选择逻辑在 C++ 层复用 `ISotTracker` 抽象。
 
@@ -712,7 +709,7 @@ AMFT 默认 `τ0 = 0.65`、`α = 0.5` 以 DSST 的 PSR 分布标定。LightTrack
 
 出现下列任一情况，停止后续工作包并向用户汇报：
 
-1. WP0 的 R1 超出基准 A/B 外延 ±1.0 点（参考实现本身异常）；
+1. WP0 的 R1 超出基准 ±1.0 点（参考实现本身异常）；
 2. E3 数值误差超限且 `dynamo=False` 与默认导出器均无法达标；
 3. L3 在 `--cpu` 模式下仍有判据不通过（预处理/后处理实现与 Python 不一致）；
 4. `--strict-gpu` 模型加载失败（存在 DirectML 不支持的节点）；

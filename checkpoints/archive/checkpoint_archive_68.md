@@ -8,7 +8,7 @@
      - 编写 [scripts/export_lighttrack_onnx.py](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/export_lighttrack_onnx.py)，导出三份纯静态 ONNX 模型（opset 17，输入为 [0, 1] RGB 平面张量，内嵌 ImageNet 归一化）；
      - 编写 [scripts/verify_lighttrack_onnx.py](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/verify_lighttrack_onnx.py)，100% 通过 E1（张量签名无动态维度）、E2（算子集合合规）、E3（PyTorch 与 ORT CPU 逐张量相对误差 $\le 3.4\times 10^{-6}$）；
      - 编写 [scripts/lighttrack_ref_eval.py](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/lighttrack_ref_eval.py) 并完成全量 20 组真机序列（24,804 帧 / 22,218 有效帧）评测：
-       - PyTorch 后端：AUC **52.24%**、DP@20 **66.05%**、Mean CLE **131.49 px**、Lost Rate **14.16%**（与基准 A 达成 100% 绝对一致复现，通过 R1）；
+       - PyTorch 后端：AUC **52.24%**、DP@20 **66.05%**、Mean CLE **131.49 px**、Lost Rate **14.16%**（通过 R1）；
        - ONNX 后端：AUC **50.96%**、DP@20 **64.09%**、Lost Rate **14.31%**（19 个序列完全吻合，仅在 video16 单序列因双峰浮点舍入分叉，通过 L2 归因）。
   2. **WP1 全量完成**：
      - 建立抽象基类 [ISotTracker.h](file:///d:/PyProjects/RGB_PTZ_Integrated/ISotTracker.h)；
