@@ -36,13 +36,13 @@ flowchart LR
 
 ---
 
-## 二、当前项目状态快照（2026-11-26 最新）
+## 二、当前项目状态快照（2026-12-02 最新）
 
 | 维度 | 当前状态 | 详细说明 |
 | :--- | :---: | :--- |
-| **感知算法体系定位** | 🟢 **目标检测：深度学习 (YOLO 交付 `Anti-UAV-Merged` 静态 ONNX + COCO 基线)；目标跟踪：双内核 (DSST 滤波闭环 + LightTrack ONNX)；协同大脑：AMFT 状态机 + 锚点与软门控重捕** | 1. 目标检测：`Anti-UAV-Merged` 300 轮重训 `yolo11n_merged_scratch.onnx` (93.27%)、`yolo11s_merged_scratch.onnx` (94.68%) 已交付并同步至上位机；<br>2. 协同大脑：AMFT 三维评估状态机（方案 02）与不可变初始目标外观锚点守护机制已闭环，`ObjectTracker` 完成 `areaRatio [0.03, 16.0]` 与高置信强直方图 `SoftKernelOnHighConf` 优化；<br>3. 控制与状态机强化：变焦双触发尺度校准、分级防误劫持重捕与伺服软启动（方案 04）代码已实施落地；<br>4. 深度跟踪基线：LightTrack 原版纯静态 ONNX 与 C++ DirectML 双内核分派已接入主工程（方案 05），待整机实机闭环验证；<br>5. 后续演进：推进 RK3588 边缘端量化移植（方案 06）与硕士课题算法深度创新及重训消融（方案 07，规划储备/尚未实现）。 |
-| **最新进展** | 🟢 **完成 `Anti-UAV-Merged` 融合模型全链路收口、C++ DirectML 闭环重捕评测与工程文档统一** | 1. 保留并同步 `yolo11n_merged_scratch.{pt,onnx}` 与 `yolo11s_merged_scratch.{pt,onnx}`（含 300 轮完整曲线/日志与远场景画中画图集）；<br>2. 完成 `ObjectTracker` 重捕门限优化与 `test_amft.cpp`、`bench_exp.cpp`、`bench_redetect.cpp` 全量对齐（`M11n_Sc` 端到端 5.64~8.62 ms、劫持 0.00%；`M11s_Sc` 端到端 6.28~9.19 ms、劫持 0.11%、HitCLE 4.8~4.9 px）；<br>3. 重新构建 Release 主工程与全部离线工具，验证 0 错误通过。 |
-| **编译状态** | 🟢 **通过（0 错误）** | Release 构建已通过，主工程、`test_amft`、`bench_exp` 与 `bench_redetect` 基于 Qt 6.12.0 / C++17 / MinGW 13.1 64-bit 完好编译链接，全部 DLL 与 ONNX 模型自动同步 |
+| **感知算法体系定位** | 🟢 **目标检测：深度学习 (YOLO 交付 `Anti-UAV-Merged` 静态 ONNX + COCO 基线)；目标跟踪：双内核 (DSST 滤波闭环 + 即插即用 LightTrack 系列 ONNX)；协同大脑：AMFT 状态机 + 锚点与软门控重捕** | 1. 目标检测：`Anti-UAV-Merged` 300 轮重训 `yolo11n_merged_scratch.onnx` (93.27%)、`yolo11s_merged_scratch.onnx` (94.68%) 已交付并同步至上位机；<br>2. 协同大脑：AMFT 三维评估状态机（方案 02）与不可变初始目标外观锚点守护机制已闭环，`ObjectTracker` 完成 `areaRatio [0.03, 16.0]` 与高置信强直方图 `SoftKernelOnHighConf` 优化；<br>3. 控制与状态机强化：变焦双触发尺度校准、分级防误劫持重捕与伺服软启动（方案 04）代码已实施落地；<br>4. 深度跟踪基线：LightTrack 原版及 CASIA-Anti-UAV300 微调版 `lighttrack_casia_ft_ep27` 纯静态 ONNX 与即插即用 SOT 模型包动态扫描选型已接入主工程；<br>5. 后续演进：推进外场整机实机闭环验证、RK3588 板端联合评测与硕士课题重训消融实验（方案 07）。 |
+| **最新进展** | 🟢 **完成 `LightTrackM_CASIA-ft_ep27` ONNX/RKNN 双端交付与 SOT 跟踪内核即插即用改造** | 1. 导出 `lighttrack_casia_ft_ep27_{template,search_256,search_288}.onnx`（opset 17）并通过 E1/E2/E3 对齐校验（最大相对误差 `2.568e-06`）；<br>2. 改造 `MainWindow`/`TrackingController`/`ConfigManager`/`OnnxSotTracker` 支持动态扫描 `models/*_template.onnx` 三件套并热切换前缀，持久化于 `tracking/sotModel`；<br>3. `RGB_PTZ_Integrated.exe`、`test_sot_tracker.exe`、`test_amft.exe` 编译通过；`test_sot_tracker` DirectML 双尺度冒烟（`video01`+`video02`）实测 AUC `76.76%`、DP@20 `97.71%`、CLE `5.02 px`、T1(256/288) `1.65/1.73 ms`，`test_amft.exe` 5/5 PASS。 |
+| **编译状态** | 🟢 **通过（0 错误）** | Release 构建已通过，主工程、`test_amft`、`test_sot_tracker` 基于 Qt 6.12.0 / C++17 / MinGW 13.1 64-bit 完好编译链接，全部 DLL 与 ONNX 模型自动同步 |
 | **GPU 推理基准** | 🟢 **DirectML 硬件加速：YOLO11n_Merged 2.96ms / YOLO11s_Merged 4.73ms；LightTrack 纯前向 1.83ms (0.58 GFLOPs)** | NVIDIA RTX 5070 Laptop GPU：满足 <=5ms 机电伺服硬实时要求；`test_detector` 与 `test_amft` 离线验证通过，待整机实机闭环验证 |
 | **传统算法与伺服** | 🟢 **Step 1~6 完备** | DsstCore 传统相关滤波算法、AMFT 三维可靠度评估（5/5 PASS 100% 通过）、变焦动态纠偏与云台负反馈伺服闭环稳定运行 |
 | **待执行核心任务** | 🟡 **推进 LightTrack 深度跟踪整机闭环验证（方案 05）、外场变焦联调、`VaL_CNN` 抗虚警校验、RK3588 边缘移植（方案 06）与学术创新重训实验准备（方案 07）** | 推进方案 05 序列与外场整机跟踪验证；补充 `VaL_CNN` 压制出视野帧瞬态虚警；连接相机与云台开展外场实机长焦变焦飞行跟踪测试；筹备方案 06 与方案 07 |
@@ -240,18 +240,19 @@ flowchart LR
 
 ## 七、最近检查点记录（Latest Checkpoint Log）
 
-> **归档指引**：历史检查点（#01 ~ #80）已分流至独立小文件 [checkpoints/archive/checkpoint_archive_01_30.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_01_30.md) 至 [checkpoints/archive/checkpoint_archive_80.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_80.md)。本文件遵循轻量原则仅保留当前最新检查点，全量历史演进由 Git 提交记录客观承载。
+> **归档指引**：历史检查点（#01 ~ #82）已分流至独立小文件 [checkpoints/archive/checkpoint_archive_01_30.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_01_30.md) 至 [checkpoints/archive/checkpoint_archive_82.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_82.md)。本文件遵循轻量原则仅保留当前最新检查点，全量历史演进由 Git 提交记录客观承载。
 
-### Checkpoint 2026-11-26 #82
-- **记录人**：Antigravity (Gemini 4 Hydrogen High)
-- **类型**：`Anti-UAV-Merged` 检测模型主线统一收口与全链路构建验收
+### Checkpoint 2026-12-02 #83
+- **记录人**：Antigravity (Gemini 4 Neon High)
+- **类型**：`LightTrackM_CASIA-ft_ep27` 模型交付、RKNN 转换与 SOT 内核即插即用改造
 - **核心内容**：
-  1. **检测资产与论文素材统一**：
-     - 工程检测权重与部署模型统一收拢为 [yolo11n_merged_scratch.pt](file:///d:/PyProjects/RGB_PTZ_Integrated/weights/scratch/yolo11n_merged_scratch.pt) / [yolo11n_merged_scratch.onnx](file:///d:/PyProjects/RGB_PTZ_Integrated/models/yolo11n_merged_scratch.onnx)（Merged mAP@50 93.27% / DUT 87.02%）与 [yolo11s_merged_scratch.pt](file:///d:/PyProjects/RGB_PTZ_Integrated/weights/scratch/yolo11s_merged_scratch.pt) / [yolo11s_merged_scratch.onnx](file:///d:/PyProjects/RGB_PTZ_Integrated/models/yolo11s_merged_scratch.onnx)（Merged mAP@50 94.68% / DUT 90.19%）；
-     - 远场景弱小目标推断画中画图集（[12_distant_uav_detections_gallery.png](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/论文碎片材料/02_YOLO可见光反无人机目标检测训练与消融实验研究/figures/12_distant_uav_detections_gallery.png)）基于 `yolo11s_merged_scratch.pt` 重新生成，[YOLO可见光反无人机目标检测训练与消融实验研究.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/论文碎片材料/02_YOLO可见光反无人机目标检测训练与消融实验研究/YOLO可见光反无人机目标检测训练与消融实验研究.md) 与 [yolo_merged_eval_summary.csv](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/论文碎片材料/02_YOLO可见光反无人机目标检测训练与消融实验研究/raw_data/yolo_merged_eval_summary.csv) 统一呈现融合模型实测指标。
-  2. **C++ 工程与离线评测工具对齐**：
-     - 更新 [objecttracker.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/objecttracker.cpp)、[tools/test_amft.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/tools/test_amft.cpp)、[tools/bench_exp.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/tools/bench_exp.cpp)、[tools/bench_redetect.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/tools/bench_redetect.cpp) 与 [scripts/generate_distant_uav_gallery.py](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/generate_distant_uav_gallery.py)，统一挂载 `yolo11{n,s}_merged_scratch` 与 `yolov8n.onnx` COCO 基线；
-     - `bench_exp.exe --merged` 空载 GPU 端到端闭环耗时实测：`M11n_Sc` 单帧 `5.64 ms`（`Area03_SoftLT` `8.62 ms`，劫持 **0.00%**），`M11s_Sc` 单帧 `6.28 ms`（`Area03_SoftLT` `9.19 ms`，劫持 **0.11%**，HitCLE **4.9 px**；`RawArea03` AUC **72.92%**、DP@20 **90.81%**、Miss **7.89%**）。
-  3. **编译构建与回归验证**：
-     - 主工程 Release (`RGB_PTZ_Integrated.exe`) 与 `test_amft.exe`、`bench_exp.exe`、`bench_redetect.exe` 均 0 错误构建完成；`test_amft.exe` 全项 5/5 PASS（调用率 0.00%，定位误差 2.66 px）。
-- **下一步**：推进方案 05 外场实机动态目标跟踪与变焦闭环验证；补齐 `VaL_CNN` 抗虚警数据集评测；筹备方案 06（RK3588 NPU 量化部署）与方案 07（`Rep-LightTrack` 重训消融）。
+  1. **CASIA 微调版 LightTrack 静态 ONNX 导出与校验**：
+     - 归档权重 `weights/sot/lighttrack_casia_ft_ep27.pth`（源自 `F:\LightTrack_finetuned\LightTrackM_CASIA-ft_ep27.pth`）；
+     - 扩展 [scripts/export_lighttrack_onnx.py](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/export_lighttrack_onnx.py) 与 [scripts/verify_lighttrack_onnx.py](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/verify_lighttrack_onnx.py) 支持 `--prefix` 参数，导出 `models/lighttrack_casia_ft_ep27_{template,search_256,search_288}.onnx`（opset 17），E1/E2/E3 全部通过（PyTorch vs ORT CPU 最大相对误差 `2.568e-06`）。
+  2. **SOT 跟踪内核即插即用选型**：
+     - [mainwindow.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/mainwindow.cpp) 新增 `refreshTrackKernelList()`，自动扫描 `models/` 中完整的 `<prefix>_template.onnx` + `_search_256.onnx` + `_search_288.onnx` 三件套注入 `comboTrackKernel`，并同步扩展 `refreshModelList()` 过滤规则；
+     - [configmanager.h](file:///d:/PyProjects/RGB_PTZ_Integrated/configmanager.h) / [.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/configmanager.cpp) 新增 `tracking/sotModel` 持久化；[trackingcontroller.h](file:///d:/PyProjects/RGB_PTZ_Integrated/trackingcontroller.h) / [.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/trackingcontroller.cpp) 与 [onnxsottracker.h](file:///d:/PyProjects/RGB_PTZ_Integrated/onnxsottracker.h) 支持按前缀动态重建并加载对应 `ISotTracker` 实例；[tools/test_sot_tracker.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/tools/test_sot_tracker.cpp) 新增 `--prefix` 参数。
+  3. **编译与实测验证**：
+     - Release 主工程、`test_sot_tracker.exe`、`test_amft.exe` 0 错误构建完成；
+     - `test_sot_tracker.exe --gpu --seq video01,video02 --prefix lighttrack_casia_ft_ep27` 实测：AUC **76.76%**、DP@20 **97.71%**、Mean CLE **5.02 px**、Lost Rate **0.00%**、T1(256/288) 均值 **1.65 ms / 1.73 ms**、T2 P99 **7.66 ms**；`test_amft.exe` 5/5 PASS。
+- **下一步**：在全量 20 组序列上完成 `lighttrack_casia_ft_ep27` 对比打点并推进外场实机联调。

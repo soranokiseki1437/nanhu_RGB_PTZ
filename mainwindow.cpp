@@ -377,12 +377,31 @@ void MainWindow::initTrackingModule()
     // 初始化检测频率：默认 2 FPS (500ms)
     ui->comboAiFps->setCurrentIndex(1);
 
-    // 初始化跟踪内核：从配置读取并同步至控制器与 UI
-    const int kernelIdx = m_configManager->getTrackKernel();
+    // 初始化跟踪内核：动态扫描 models/ 中所有三件套跟踪模型并从配置恢复选中项
+    refreshTrackKernelList();
+    const int savedKernelIdx = m_configManager->getTrackKernel();
+    const QString savedSot = m_configManager->getTrackSotModel().trimmed();
+    QString targetData = QStringLiteral("dsst");
+    if (savedKernelIdx == 1) {
+        targetData = savedSot.isEmpty() ? QStringLiteral("lighttrack") : savedSot;
+    }
+    int comboIdx = ui->comboTrackKernel->findData(targetData);
+    if (comboIdx < 0 && targetData != QStringLiteral("dsst")) {
+        comboIdx = (ui->comboTrackKernel->count() > 1) ? 1 : 0;
+    }
+    if (comboIdx < 0) comboIdx = 0;
+
     ui->comboTrackKernel->blockSignals(true);
-    ui->comboTrackKernel->setCurrentIndex(kernelIdx == 1 ? 1 : 0);
+    ui->comboTrackKernel->setCurrentIndex(comboIdx);
     ui->comboTrackKernel->blockSignals(false);
-    m_trackingController->setTrackingKernel(kernelIdx == 1 ? TrackingKernel::KERNEL_LIGHTTRACK : TrackingKernel::KERNEL_DSST);
+
+    const QString activeData = ui->comboTrackKernel->itemData(comboIdx).toString();
+    if (activeData.isEmpty() || activeData == QStringLiteral("dsst")) {
+        m_trackingController->setTrackingKernel(TrackingKernel::KERNEL_DSST);
+    } else {
+        m_trackingController->setSotModelPrefix(activeData);
+        m_trackingController->setTrackingKernel(TrackingKernel::KERNEL_LIGHTTRACK);
+    }
 
     // 动态扫描 models 目录，自动识别新增的所有 ONNX 模型
     refreshModelList();
@@ -1594,7 +1613,9 @@ void MainWindow::refreshModelList()
             for (const QString &entry : entries) {
                 // 仅收录检测模型，排除 SOT (Siamese) 模板/搜索模型
                 if (!entry.startsWith("sot_", Qt::CaseInsensitive) &&
-                    !entry.startsWith("lighttrack_", Qt::CaseInsensitive)) {
+                    !entry.startsWith("lighttrack_", Qt::CaseInsensitive) &&
+                    !entry.endsWith("_template.onnx", Qt::CaseInsensitive) &&
+                    !entry.contains("_search_", Qt::CaseInsensitive)) {
                     foundModels.insert(entry);
                 }
             }
@@ -1622,6 +1643,59 @@ void MainWindow::refreshModelList()
         }
         ui->comboAiModel->blockSignals(false);
     }
+}
+
+void MainWindow::refreshTrackKernelList()
+{
+    if (!ui->comboTrackKernel) return;
+
+    const QString prevData = ui->comboTrackKernel->currentData().toString();
+    const QStringList candidateDirs = {
+        "models",
+        QCoreApplication::applicationDirPath() + "/models",
+        QCoreApplication::applicationDirPath() + "/../models",
+        QCoreApplication::applicationDirPath() + "/../../models",
+        QCoreApplication::applicationDirPath() + "/../../../models",
+        QDir::currentPath() + "/models",
+        QDir::currentPath() + "/../models",
+        QDir::currentPath() + "/../../models",
+        QDir::currentPath() + "/../../../models"
+    };
+
+    const QString tmplSuffix = QStringLiteral("_template.onnx");
+    QSet<QString> foundPrefixes;
+    for (const QString &dirPath : candidateDirs) {
+        QDir dir(dirPath);
+        if (!dir.exists()) continue;
+        const QStringList entries = dir.entryList(QStringList() << QStringLiteral("*_template.onnx"),
+                                                  QDir::Files, QDir::Name);
+        for (const QString &entry : entries) {
+            if (!entry.endsWith(tmplSuffix, Qt::CaseInsensitive)) continue;
+            const QString prefix = entry.left(entry.length() - tmplSuffix.length());
+            if (prefix.isEmpty()) continue;
+            const QString s256 = resolveModelPath(prefix + QStringLiteral("_search_256.onnx"));
+            const QString s288 = resolveModelPath(prefix + QStringLiteral("_search_288.onnx"));
+            if (!s256.isEmpty() && !s288.isEmpty()) {
+                foundPrefixes.insert(prefix);
+            }
+        }
+    }
+
+    QStringList sorted = foundPrefixes.values();
+    sorted.sort(Qt::CaseInsensitive);
+    if (sorted.removeOne(QStringLiteral("lighttrack"))) {
+        sorted.prepend(QStringLiteral("lighttrack"));
+    }
+
+    ui->comboTrackKernel->blockSignals(true);
+    ui->comboTrackKernel->clear();
+    ui->comboTrackKernel->addItem(QStringLiteral("跟踪内核: DSST"), QStringLiteral("dsst"));
+    for (const QString &prefix : sorted) {
+        ui->comboTrackKernel->addItem(QStringLiteral("跟踪内核: %1").arg(prefix), prefix);
+    }
+    int restoreIdx = prevData.isEmpty() ? -1 : ui->comboTrackKernel->findData(prevData);
+    ui->comboTrackKernel->setCurrentIndex(restoreIdx >= 0 ? restoreIdx : 0);
+    ui->comboTrackKernel->blockSignals(false);
 }
 
 void MainWindow::loadSelectedModel()
@@ -1762,15 +1836,27 @@ void MainWindow::on_comboAiFps_currentIndexChanged(int index)
 
 void MainWindow::on_comboTrackKernel_currentIndexChanged(int index)
 {
-    const TrackingKernel k = (index == 1) ? TrackingKernel::KERNEL_LIGHTTRACK : TrackingKernel::KERNEL_DSST;
-    if (m_trackingController) {
-        m_trackingController->setTrackingKernel(k);
+    const QString key = ui->comboTrackKernel->itemData(index).toString();
+    if (key.isEmpty() || key == QStringLiteral("dsst")) {
+        if (m_trackingController) {
+            m_trackingController->setTrackingKernel(TrackingKernel::KERNEL_DSST);
+        }
+        if (m_configManager) {
+            m_configManager->setTrackKernel(0);
+            m_configManager->setTrackSotModel(QString());
+        }
+        ui->textLog->append(QStringLiteral("[跟踪] 跟踪内核已切换为: DSST (相关滤波)"));
+    } else {
+        if (m_trackingController) {
+            m_trackingController->setSotModelPrefix(key);
+            m_trackingController->setTrackingKernel(TrackingKernel::KERNEL_LIGHTTRACK);
+        }
+        if (m_configManager) {
+            m_configManager->setTrackKernel(1);
+            m_configManager->setTrackSotModel(key);
+        }
+        ui->textLog->append(QStringLiteral("[跟踪] 跟踪内核已切换为: %1").arg(key));
     }
-    if (m_configManager) {
-        m_configManager->setTrackKernel(index);
-    }
-    const QString name = (index == 1) ? QStringLiteral("LightTrack (深度孪生)") : QStringLiteral("DSST (相关滤波)");
-    ui->textLog->append(QStringLiteral("[跟踪] 跟踪内核已切换为: %1").arg(name));
 }
 
 void MainWindow::onAiDetectTimerTimeout()

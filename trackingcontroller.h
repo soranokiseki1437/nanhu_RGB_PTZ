@@ -96,9 +96,11 @@ public slots:
     void setRedetectionEnabled(bool enabled);
     bool isRedetectionEnabled() const { return m_redetectionEnabled; }
 
-    // 跟踪内核配置（DSST vs LightTrack）
+    // 跟踪内核配置（DSST vs LightTrack）与 SOT 模型前缀
     void setTrackingKernel(TrackingKernel k);
     TrackingKernel trackingKernel() const { return m_kernel; }
+    void setSotModelPrefix(const QString& prefix);
+    QString sotModelPrefix() const { return m_sotModelPrefix; }
 
 signals:
     // 跟踪结果信号
@@ -128,6 +130,8 @@ private:
     QThread* m_trackerThread;
     std::shared_ptr<IDetector> m_detector;
     TrackingKernel m_kernel = TrackingKernel::KERNEL_DSST;
+    QString m_sotModelPrefix = QStringLiteral("lighttrack");
+    QString m_loadedSotModelPrefix;
     std::shared_ptr<ISotTracker> m_sotEngine;
     QString resolveModelPath(const QString& modelName) const;
 

@@ -59,6 +59,11 @@ def main():
         default="models",
         help="Output directory for exported ONNX models",
     )
+    ap.add_argument(
+        "--prefix",
+        default="lighttrack",
+        help="Output filename prefix (e.g. lighttrack or lighttrack_casia_ft_ep27)",
+    )
     a = ap.parse_args()
 
     if not os.path.exists(a.weights):
@@ -75,7 +80,7 @@ def main():
     os.makedirs(a.out_dir, exist_ok=True)
     kw = dict(opset_version=17, dynamo=False)
 
-    tmpl_path = os.path.join(a.out_dir, "lighttrack_template.onnx")
+    tmpl_path = os.path.join(a.out_dir, f"{a.prefix}_template.onnx")
     print(f"Exporting template branch (1x3x127x127) -> {tmpl_path}...")
     torch.onnx.export(
         TemplateBranch(net).eval(),
@@ -87,7 +92,7 @@ def main():
     )
 
     for xs in (256, 288):
-        search_path = os.path.join(a.out_dir, f"lighttrack_search_{xs}.onnx")
+        search_path = os.path.join(a.out_dir, f"{a.prefix}_search_{xs}.onnx")
         print(f"Exporting search branch (1x3x{xs}x{xs}) -> {search_path}...")
         torch.onnx.export(
             SearchBranch(net).eval(),

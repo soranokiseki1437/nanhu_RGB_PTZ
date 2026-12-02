@@ -20,6 +20,7 @@ struct OrtAllocator;
  * @brief SOT 跟踪器配置参数
  */
 struct SotTrackerConfig {
+    QString modelId;                        // 模型前缀标识（用于界面与日志区分）
     QString templateModel     = "models/lighttrack_template.onnx";
     QString searchModelSmall  = "models/lighttrack_search_256.onnx";
     QString searchModelBig    = "models/lighttrack_search_288.onnx";
@@ -57,7 +58,11 @@ public:
     bool isInitialized() const override { return m_initialized; }
     float lastModelMs() const override { return m_lastModelMs; }
     float lastTotalMs() const override { return m_lastTotalMs; }
-    QString name() const override { return QStringLiteral("LightTrack-ONNX"); }
+    QString name() const override {
+        return m_config.modelId.isEmpty()
+            ? QStringLiteral("LightTrack-ONNX")
+            : QStringLiteral("LightTrack-ONNX(%1)").arg(m_config.modelId);
+    }
 
 private:
     struct SearchNet {

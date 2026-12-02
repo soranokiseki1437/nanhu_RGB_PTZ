@@ -180,6 +180,7 @@ private:
 
     QString resolveModelPath(const QString &modelName) const;
     void refreshModelList();
+    void refreshTrackKernelList();
     void loadSelectedModel();
 
 protected:

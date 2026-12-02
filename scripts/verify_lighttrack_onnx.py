@@ -15,32 +15,33 @@ import torch
 
 from export_lighttrack_onnx import PATH_NAME, TemplateBranch, SearchBranch
 
-EXPECTED_SPECS = {
-    "lighttrack_template.onnx": {
-        "inputs": {"template_img": [1, 3, 127, 127]},
-        "outputs": {"template_feat": [1, 96, 8, 8]},
-    },
-    "lighttrack_search_256.onnx": {
-        "inputs": {
-            "search_img": [1, 3, 256, 256],
-            "template_feat": [1, 96, 8, 8],
+def build_expected_specs(prefix: str):
+    return {
+        f"{prefix}_template.onnx": {
+            "inputs": {"template_img": [1, 3, 127, 127]},
+            "outputs": {"template_feat": [1, 96, 8, 8]},
         },
-        "outputs": {
-            "cls_logit": [1, 1, 16, 16],
-            "reg_dist": [1, 4, 16, 16],
+        f"{prefix}_search_256.onnx": {
+            "inputs": {
+                "search_img": [1, 3, 256, 256],
+                "template_feat": [1, 96, 8, 8],
+            },
+            "outputs": {
+                "cls_logit": [1, 1, 16, 16],
+                "reg_dist": [1, 4, 16, 16],
+            },
         },
-    },
-    "lighttrack_search_288.onnx": {
-        "inputs": {
-            "search_img": [1, 3, 288, 288],
-            "template_feat": [1, 96, 8, 8],
+        f"{prefix}_search_288.onnx": {
+            "inputs": {
+                "search_img": [1, 3, 288, 288],
+                "template_feat": [1, 96, 8, 8],
+            },
+            "outputs": {
+                "cls_logit": [1, 1, 18, 18],
+                "reg_dist": [1, 4, 18, 18],
+            },
         },
-        "outputs": {
-            "cls_logit": [1, 1, 18, 18],
-            "reg_dist": [1, 4, 18, 18],
-        },
-    },
-}
+    }
 
 FORBIDDEN_OP_TYPES = {"Loop", "Scan", "If"}
 
@@ -92,7 +93,7 @@ def check_e1_and_e2(model_path, spec):
     print("  E1 PASS: Tensor signature exactly matches specification.")
 
 
-def check_e3_numerical(models_dir, lighttrack_root, weights_path):
+def check_e3_numerical(models_dir, lighttrack_root, weights_path, prefix="lighttrack"):
     print("\n--- Checking E3: Numerical Alignment (PyTorch vs ORT CPU) ---")
     sys.path.insert(0, lighttrack_root)
     import lib.models.models as models
@@ -104,9 +105,9 @@ def check_e3_numerical(models_dir, lighttrack_root, weights_path):
     torch_tmpl = TemplateBranch(net).eval()
     torch_search = SearchBranch(net).eval()
 
-    sess_tmpl = ort.InferenceSession(os.path.join(models_dir, "lighttrack_template.onnx"), providers=["CPUExecutionProvider"])
-    sess_256 = ort.InferenceSession(os.path.join(models_dir, "lighttrack_search_256.onnx"), providers=["CPUExecutionProvider"])
-    sess_288 = ort.InferenceSession(os.path.join(models_dir, "lighttrack_search_288.onnx"), providers=["CPUExecutionProvider"])
+    sess_tmpl = ort.InferenceSession(os.path.join(models_dir, f"{prefix}_template.onnx"), providers=["CPUExecutionProvider"])
+    sess_256 = ort.InferenceSession(os.path.join(models_dir, f"{prefix}_search_256.onnx"), providers=["CPUExecutionProvider"])
+    sess_288 = ort.InferenceSession(os.path.join(models_dir, f"{prefix}_search_288.onnx"), providers=["CPUExecutionProvider"])
 
     for seed in [42, 100, 2024]:
         torch.manual_seed(seed)
@@ -165,15 +166,17 @@ def main():
         help="Path to LightTrack algorithm root",
     )
     ap.add_argument("--weights", default="weights/sot/lighttrack_m.pth")
+    ap.add_argument("--prefix", default="lighttrack")
     a = ap.parse_args()
 
-    for filename, spec in EXPECTED_SPECS.items():
+    expected_specs = build_expected_specs(a.prefix)
+    for filename, spec in expected_specs.items():
         model_path = os.path.join(a.models_dir, filename)
         if not os.path.exists(model_path):
             raise FileNotFoundError(f"Model not found: {model_path}")
         check_e1_and_e2(model_path, spec)
 
-    check_e3_numerical(a.models_dir, a.lighttrack_root, a.weights)
+    check_e3_numerical(a.models_dir, a.lighttrack_root, a.weights, a.prefix)
     print("\n==========================================")
     print("ALL VERIFICATIONS PASSED: E1, E2, E3 [OK]")
     print("==========================================")

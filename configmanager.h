@@ -51,9 +51,11 @@ public:
     QString getVideoSavePath() const;
     void setVideoSavePath(const QString &path);
 
-    // 跟踪内核配置 (0: DSST, 1: LightTrack)
+    // 跟踪内核配置 (0: DSST, 1: LightTrack/深度孪生) 与 SOT 模型前缀
     int getTrackKernel() const;
     void setTrackKernel(int kernel);
+    QString getTrackSotModel() const;
+    void setTrackSotModel(const QString &modelPrefix);
 
     void saveConfig();
 
@@ -74,6 +76,7 @@ private:
     int m_trackTPredict, m_trackDeadZone, m_trackMaxSpeed;
     QString m_videoSavePath;
     int m_trackKernel = 0;
+    QString m_trackSotModel;
 
     void loadConfig();
 };

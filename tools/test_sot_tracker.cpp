@@ -463,6 +463,7 @@ int main(int argc, char* argv[])
     QString filterSeqStr = "";
     bool runAmft = false;
 
+    QString modelPrefix = "lighttrack";
     QString tmplModel = "models/lighttrack_template.onnx";
     QString s256Model = "models/lighttrack_search_256.onnx";
     QString s288Model = "models/lighttrack_search_288.onnx";
@@ -485,6 +486,11 @@ int main(int argc, char* argv[])
             replayCsv = argv[++i];
         } else if (arg == "--seq" && i + 1 < argc) {
             filterSeqStr = argv[++i];
+        } else if (arg == "--prefix" && i + 1 < argc) {
+            modelPrefix = QString(argv[++i]).trimmed();
+            tmplModel = QStringLiteral("models/%1_template.onnx").arg(modelPrefix);
+            s256Model = QStringLiteral("models/%1_search_256.onnx").arg(modelPrefix);
+            s288Model = QStringLiteral("models/%1_search_288.onnx").arg(modelPrefix);
         } else if (arg == "--amft") {
             runAmft = true;
         }
@@ -502,6 +508,7 @@ int main(int argc, char* argv[])
     std::cout << "======================================================\n";
 
     SotTrackerConfig cfg;
+    cfg.modelId = modelPrefix;
     cfg.templateModel = tmplModel;
     cfg.searchModelSmall = s256Model;
     cfg.searchModelBig = s288Model;

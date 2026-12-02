@@ -106,13 +106,16 @@ void TrackingController::setTarget(const QImage& frame, const QRectF& targetRect
     m_tracker = new ObjectTracker(nullptr);
     m_tracker->setTrackingKernel(m_kernel);
     if (m_kernel == TrackingKernel::KERNEL_LIGHTTRACK) {
-        if (!m_sotEngine) {
+        const QString prefix = m_sotModelPrefix.isEmpty() ? QStringLiteral("lighttrack") : m_sotModelPrefix;
+        if (!m_sotEngine || m_loadedSotModelPrefix != prefix) {
             SotTrackerConfig cfg;
-            cfg.templateModel    = resolveModelPath("lighttrack_template.onnx");
-            cfg.searchModelSmall = resolveModelPath("lighttrack_search_256.onnx");
-            cfg.searchModelBig   = resolveModelPath("lighttrack_search_288.onnx");
+            cfg.modelId          = prefix;
+            cfg.templateModel    = resolveModelPath(prefix + QStringLiteral("_template.onnx"));
+            cfg.searchModelSmall = resolveModelPath(prefix + QStringLiteral("_search_256.onnx"));
+            cfg.searchModelBig   = resolveModelPath(prefix + QStringLiteral("_search_288.onnx"));
             cfg.useGpu = true;
             m_sotEngine = std::make_shared<OnnxSotTracker>(cfg);
+            m_loadedSotModelPrefix = prefix;
         }
         m_tracker->setSotEngine(m_sotEngine);
     }
@@ -419,6 +422,16 @@ void TrackingController::setTrackingKernel(TrackingKernel k)
     }
 }
 
+void TrackingController::setSotModelPrefix(const QString& prefix)
+{
+    const QString normalized = prefix.trimmed().isEmpty() ? QStringLiteral("lighttrack") : prefix.trimmed();
+    if (m_sotModelPrefix == normalized) return;
+    m_sotModelPrefix = normalized;
+    if ((m_state == Tracking || m_state == Initializing) && m_kernel == TrackingKernel::KERNEL_LIGHTTRACK) {
+        emit statusMessage("新跟踪模型将在下次框选时生效");
+    }
+}
+
 QString TrackingController::resolveModelPath(const QString& modelName) const
 {
     QString cleanName = modelName.trimmed();
@@ -510,7 +523,7 @@ void TrackingController::recordFlightFrame(const TrackResult& result, int speedX
                    << (result.recovered ? 1 : 0) << ","
                    << QString::number(result.fps, 'f', 1) << ","
                    << QString::number(result.procMs, 'f', 2) << ","
-                   << (m_kernel == TrackingKernel::KERNEL_LIGHTTRACK ? "LT" : "DSST") << "\n";
+                   << (m_kernel == TrackingKernel::KERNEL_LIGHTTRACK ? m_sotModelPrefix : QStringLiteral("DSST")) << "\n";
 
     if (m_flightFrameCounter % 15 == 0) {
         m_flightStream.flush();

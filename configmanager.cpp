@@ -204,6 +204,18 @@ void ConfigManager::setTrackKernel(int kernel)
     m_trackKernel = kernel;
 }
 
+QString ConfigManager::getTrackSotModel() const
+{
+    QMutexLocker locker(&m_mutex);
+    return m_trackSotModel;
+}
+
+void ConfigManager::setTrackSotModel(const QString &modelPrefix)
+{
+    QMutexLocker locker(&m_mutex);
+    m_trackSotModel = modelPrefix;
+}
+
 void ConfigManager::saveConfig()
 {
     QMutexLocker locker(&m_mutex);
@@ -227,6 +239,7 @@ void ConfigManager::saveConfig()
     settings.setValue("track/maxSpeed", m_trackMaxSpeed);
     settings.setValue("video/savePath", m_videoSavePath);
     settings.setValue("tracking/kernel", m_trackKernel);
+    settings.setValue("tracking/sotModel", m_trackSotModel);
     qDebug() << "Config saved";
 }
 
@@ -254,5 +267,6 @@ void ConfigManager::loadConfig()
     m_trackMaxSpeed = settings.value("track/maxSpeed", 20).toInt();
     m_videoSavePath = settings.value("video/savePath", QCoreApplication::applicationDirPath() + "/videos").toString();
     m_trackKernel = settings.value("tracking/kernel", 0).toInt();
+    m_trackSotModel = settings.value("tracking/sotModel").toString();
     qDebug() << "Config loaded";
 }
