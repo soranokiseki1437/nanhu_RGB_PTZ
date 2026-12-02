@@ -5,6 +5,8 @@
 #include <QRect>
 #include <QImage>
 #include <vector>
+#include <deque>
+#include <atomic>
 #include <memory>
 #include <opencv2/core.hpp>
 #include "dsstcore.h"
@@ -26,6 +28,7 @@ enum class AMFTTrackingState {
     TRACK_REACQUIRED = 2, // 重捕恢复态（YOLO 检出目标，强制调用 DsstCore::init() 重置模板）
     TRACK_LOST = 3        // 彻底丢失态（连续 15 帧重捕未果，云台匀速搜索或停稳，低频 3 FPS 检索）
 };
+Q_DECLARE_METATYPE(AMFTTrackingState)
 
 // 跟踪结果结构体
 struct TrackResult {
@@ -103,8 +106,8 @@ public:
     std::shared_ptr<ISotTracker> sotEngine() const { return m_sot; }
 
     // 重检测开关：true=启用 YOLO 协同重捕；false=纯局部滤波跟踪
-    void setRedetectionEnabled(bool enabled) { m_redetectionEnabled = enabled; }
-    bool isRedetectionEnabled() const { return m_redetectionEnabled; }
+    void setRedetectionEnabled(bool enabled) { m_redetectionEnabled.store(enabled, std::memory_order_relaxed); }
+    bool isRedetectionEnabled() const { return m_redetectionEnabled.load(std::memory_order_relaxed); }
 
     // 状态与评分获取
     AMFTTrackingState trackingState() const { return m_trackingState; }
@@ -178,7 +181,7 @@ private:
     int m_zoomCalibRetries = 0;
     int m_reacquireConsecutiveHits = 0;
     DetectionBox m_candidateBox;
-    bool m_redetectionEnabled = false;
+    std::atomic<bool> m_redetectionEnabled{false};
 
     // === 初始目标不可变外观锚点（防止丢失后被相似物/背景永久劫持）===
     struct TargetAnchor {

@@ -1631,8 +1631,14 @@ void MainWindow::refreshModelList()
             ui->comboAiModel->addItem(m);
         }
 
-        // 优先恢复之前选中的模型，若无则优先选取 yolov8n.onnx
+        // 优先恢复之前选中的模型，若无则优先选取混合重训 UAV 模型或 yolov8n 默认模型
         int idx = ui->comboAiModel->findText(currentModel);
+        if (idx < 0) {
+            idx = ui->comboAiModel->findText("yolo11s_merged_scratch.onnx");
+        }
+        if (idx < 0) {
+            idx = ui->comboAiModel->findText("yolo11n_merged_scratch.onnx");
+        }
         if (idx < 0) {
             idx = ui->comboAiModel->findText("yolov8n.onnx");
         }
@@ -1688,13 +1694,19 @@ void MainWindow::refreshTrackKernelList()
     }
 
     ui->comboTrackKernel->blockSignals(true);
+    ui->comboTrackKernel->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    ui->comboTrackKernel->setMinimumContentsLength(12);
     ui->comboTrackKernel->clear();
     ui->comboTrackKernel->addItem(QStringLiteral("跟踪内核: DSST"), QStringLiteral("dsst"));
+    ui->comboTrackKernel->setItemData(0, QStringLiteral("跟踪内核: DSST"), Qt::ToolTipRole);
     for (const QString &prefix : sorted) {
-        ui->comboTrackKernel->addItem(QStringLiteral("跟踪内核: %1").arg(prefix), prefix);
+        const QString displayText = QStringLiteral("跟踪内核: %1").arg(prefix);
+        ui->comboTrackKernel->addItem(displayText, prefix);
+        ui->comboTrackKernel->setItemData(ui->comboTrackKernel->count() - 1, displayText, Qt::ToolTipRole);
     }
     int restoreIdx = prevData.isEmpty() ? -1 : ui->comboTrackKernel->findData(prevData);
     ui->comboTrackKernel->setCurrentIndex(restoreIdx >= 0 ? restoreIdx : 0);
+    ui->comboTrackKernel->setToolTip(ui->comboTrackKernel->currentText());
     ui->comboTrackKernel->blockSignals(false);
 }
 
@@ -1836,6 +1848,8 @@ void MainWindow::on_comboAiFps_currentIndexChanged(int index)
 
 void MainWindow::on_comboTrackKernel_currentIndexChanged(int index)
 {
+    if (index < 0 || !ui->comboTrackKernel) return;
+    ui->comboTrackKernel->setToolTip(ui->comboTrackKernel->itemText(index));
     const QString key = ui->comboTrackKernel->itemData(index).toString();
     if (key.isEmpty() || key == QStringLiteral("dsst")) {
         if (m_trackingController) {

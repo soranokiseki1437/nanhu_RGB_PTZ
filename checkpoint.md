@@ -41,8 +41,8 @@ flowchart LR
 | 维度 | 当前状态 | 详细说明 |
 | :--- | :---: | :--- |
 | **感知算法体系定位** | 🟢 **目标检测：深度学习 (YOLO 交付 `Anti-UAV-Merged` 静态 ONNX + COCO 基线)；目标跟踪：双内核 (DSST 滤波闭环 + 即插即用 LightTrack 系列 ONNX)；协同大脑：AMFT 状态机 + 锚点与软门控重捕** | 1. 目标检测：`Anti-UAV-Merged` 300 轮重训 `yolo11n_merged_scratch.onnx` (93.27%)、`yolo11s_merged_scratch.onnx` (94.68%) 已交付并同步至上位机；<br>2. 协同大脑：AMFT 三维评估状态机（方案 02）与不可变初始目标外观锚点守护机制已闭环，`ObjectTracker` 完成 `areaRatio [0.03, 16.0]` 与高置信强直方图 `SoftKernelOnHighConf` 优化；<br>3. 控制与状态机强化：变焦双触发尺度校准、分级防误劫持重捕与伺服软启动（方案 04）代码已实施落地；<br>4. 深度跟踪基线：LightTrack 原版及 CASIA-Anti-UAV300 微调版 `lighttrack_casia_ft_ep27` 纯静态 ONNX 与即插即用 SOT 模型包动态扫描选型已接入主工程；<br>5. 后续演进：推进外场整机实机闭环验证、RK3588 板端联合评测与硕士课题重训消融实验（方案 07）。 |
-| **最新进展** | 🟢 **完成 `LightTrackM_CASIA-ft_ep27` ONNX/RKNN 双端交付与 SOT 跟踪内核即插即用改造** | 1. 导出 `lighttrack_casia_ft_ep27_{template,search_256,search_288}.onnx`（opset 17）并通过 E1/E2/E3 对齐校验（最大相对误差 `2.568e-06`）；<br>2. 改造 `MainWindow`/`TrackingController`/`ConfigManager`/`OnnxSotTracker` 支持动态扫描 `models/*_template.onnx` 三件套并热切换前缀，持久化于 `tracking/sotModel`；<br>3. `RGB_PTZ_Integrated.exe`、`test_sot_tracker.exe`、`test_amft.exe` 编译通过；`test_sot_tracker` DirectML 双尺度冒烟（`video01`+`video02`）实测 AUC `76.76%`、DP@20 `97.71%`、CLE `5.02 px`、T1(256/288) `1.65/1.73 ms`，`test_amft.exe` 5/5 PASS。 |
-| **编译状态** | 🟢 **通过（0 错误）** | Release 构建已通过，主工程、`test_amft`、`test_sot_tracker` 基于 Qt 6.12.0 / C++17 / MinGW 13.1 64-bit 完好编译链接，全部 DLL 与 ONNX 模型自动同步 |
+| **最新进展** | 🟢 **完成 5 项并发/UI/构建修复与 `LightTrackM_CASIA-ft_ep27` 全量 20 序列对照打点** | 1. 完成 `ObjectTracker::m_redetectionEnabled` 原子化、`main.cpp` 跨线程元类型注册、`OnnxSotTracker::loadModel()` 加锁、`comboTrackKernel` 紧凑宽度适配与默认检测模型优先级对齐；<br>2. 在 `Anti-UAV-Tracking-V0` 全量 20 组序列（24,804 帧，DirectML）完成同口径对比：`lighttrack_casia_ft_ep27` AUC **54.82%** / DP@20 **71.89%** / CLE **112.22 px** / Lost **20.95%**（原版 `lighttrack` AUC **50.53%** / DP@20 **63.49%** / CLE **135.72 px** / Lost **14.64%**）；<br>3. `build/release/` 与 `build/app_build/release/` 双目录主工程及 `test_sot_tracker.exe`、`test_amft.exe` 全量重建 0 错误，`test_amft.exe` 5/5 PASS；RK3588 端待评估建议文档已投递至 `D:\PyProjects\RK3588\待执行方案\05_并发安全加固与SOT模型选型UI优化建议.md`。 |
+| **编译状态** | 🟢 **通过（0 错误）** | Release 构建已通过（`build/release/` 与 `build/app_build/release/` 同步刷新），主工程、`test_amft`、`test_sot_tracker` 基于 Qt 6.12.0 / C++17 / MinGW 13.1 64-bit 完好编译链接 |
 | **GPU 推理基准** | 🟢 **DirectML 硬件加速：YOLO11n_Merged 2.96ms / YOLO11s_Merged 4.73ms；LightTrack 纯前向 1.83ms (0.58 GFLOPs)** | NVIDIA RTX 5070 Laptop GPU：满足 <=5ms 机电伺服硬实时要求；`test_detector` 与 `test_amft` 离线验证通过，待整机实机闭环验证 |
 | **传统算法与伺服** | 🟢 **Step 1~6 完备** | DsstCore 传统相关滤波算法、AMFT 三维可靠度评估（5/5 PASS 100% 通过）、变焦动态纠偏与云台负反馈伺服闭环稳定运行 |
 | **待执行核心任务** | 🟡 **推进 LightTrack 深度跟踪整机闭环验证（方案 05）、外场变焦联调、`VaL_CNN` 抗虚警校验、RK3588 边缘移植（方案 06）与学术创新重训实验准备（方案 07）** | 推进方案 05 序列与外场整机跟踪验证；补充 `VaL_CNN` 压制出视野帧瞬态虚警；连接相机与云台开展外场实机长焦变焦飞行跟踪测试；筹备方案 06 与方案 07 |
@@ -240,19 +240,21 @@ flowchart LR
 
 ## 七、最近检查点记录（Latest Checkpoint Log）
 
-> **归档指引**：历史检查点（#01 ~ #82）已分流至独立小文件 [checkpoints/archive/checkpoint_archive_01_30.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_01_30.md) 至 [checkpoints/archive/checkpoint_archive_82.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_82.md)。本文件遵循轻量原则仅保留当前最新检查点，全量历史演进由 Git 提交记录客观承载。
+> **归档指引**：历史检查点（#01 ~ #83）已分流至独立小文件 [checkpoints/archive/checkpoint_archive_01_30.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_01_30.md) 至 [checkpoints/archive/checkpoint_archive_83.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_83.md)。本文件遵循轻量原则仅保留当前最新检查点，全量历史演进由 Git 提交记录客观承载。
 
-### Checkpoint 2026-12-02 #83
+### Checkpoint 2026-12-02 #84
 - **记录人**：Antigravity (Gemini 4 Neon High)
-- **类型**：`LightTrackM_CASIA-ft_ep27` 模型交付、RKNN 转换与 SOT 内核即插即用改造
+- **类型**：代码自检 5 项并发/UI/构建修复与 `LightTrackM_CASIA-ft_ep27` 全量 20 序列对照评测
 - **核心内容**：
-  1. **CASIA 微调版 LightTrack 静态 ONNX 导出与校验**：
-     - 归档权重 `weights/sot/lighttrack_casia_ft_ep27.pth`（源自 `F:\LightTrack_finetuned\LightTrackM_CASIA-ft_ep27.pth`）；
-     - 扩展 [scripts/export_lighttrack_onnx.py](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/export_lighttrack_onnx.py) 与 [scripts/verify_lighttrack_onnx.py](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/verify_lighttrack_onnx.py) 支持 `--prefix` 参数，导出 `models/lighttrack_casia_ft_ep27_{template,search_256,search_288}.onnx`（opset 17），E1/E2/E3 全部通过（PyTorch vs ORT CPU 最大相对误差 `2.568e-06`）。
-  2. **SOT 跟踪内核即插即用选型**：
-     - [mainwindow.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/mainwindow.cpp) 新增 `refreshTrackKernelList()`，自动扫描 `models/` 中完整的 `<prefix>_template.onnx` + `_search_256.onnx` + `_search_288.onnx` 三件套注入 `comboTrackKernel`，并同步扩展 `refreshModelList()` 过滤规则；
-     - [configmanager.h](file:///d:/PyProjects/RGB_PTZ_Integrated/configmanager.h) / [.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/configmanager.cpp) 新增 `tracking/sotModel` 持久化；[trackingcontroller.h](file:///d:/PyProjects/RGB_PTZ_Integrated/trackingcontroller.h) / [.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/trackingcontroller.cpp) 与 [onnxsottracker.h](file:///d:/PyProjects/RGB_PTZ_Integrated/onnxsottracker.h) 支持按前缀动态重建并加载对应 `ISotTracker` 实例；[tools/test_sot_tracker.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/tools/test_sot_tracker.cpp) 新增 `--prefix` 参数。
-  3. **编译与实测验证**：
-     - Release 主工程、`test_sot_tracker.exe`、`test_amft.exe` 0 错误构建完成；
-     - `test_sot_tracker.exe --gpu --seq video01,video02 --prefix lighttrack_casia_ft_ep27` 实测：AUC **76.76%**、DP@20 **97.71%**、Mean CLE **5.02 px**、Lost Rate **0.00%**、T1(256/288) 均值 **1.65 ms / 1.73 ms**、T2 P99 **7.66 ms**；`test_amft.exe` 5/5 PASS。
-- **下一步**：在全量 20 组序列上完成 `lighttrack_casia_ft_ep27` 对比打点并推进外场实机联调。
+  1. **并发安全与 UI/构建修复**：
+     - [objecttracker.h](file:///d:/PyProjects/RGB_PTZ_Integrated/objecttracker.h)：补全 `#include <atomic>`、`#include <deque>` 与 `Q_DECLARE_METATYPE(AMFTTrackingState)`，将 `m_redetectionEnabled` 改为 `std::atomic<bool>`；
+     - [main.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/main.cpp)：注册 `TrackingKernel` 与 `AMFTTrackingState` 跨线程元类型；
+     - [onnxsottracker.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/onnxsottracker.cpp)：`OnnxSotTracker::loadModel()` 入口补充 `std::lock_guard<std::recursive_mutex> lock(m_mutex)`；
+     - [mainwindow.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/mainwindow.cpp)：`refreshTrackKernelList()` 对 `comboTrackKernel` 配置 `AdjustToMinimumContentsLengthWithIcon`、`setMinimumContentsLength(12)`、`Qt::ToolTipRole` 与 `index < 0` 保护；`refreshModelList()` 默认检测模型回退顺序对齐为 `yolo11s_merged_scratch.onnx` -> `yolo11n_merged_scratch.onnx` -> `yolov8n.onnx`；
+     - 双路重编 `build/release/` 与 `build/app_build/release/`（均 0 错误且同步 `lighttrack_casia_ft_ep27_*.onnx`），`test_amft.exe` 回归验收 **5/5 PASS**。
+  2. **全量 20 序列 DirectML 同口径对照评测（`Anti-UAV-Tracking-V0`，24,804 帧）**：
+     - 原版 `lighttrack`：AUC **50.53%**、DP@20 **63.49%**、P_norm **56.12%**、Mean CLE **135.72 px**、Lost Rate **14.64%**、SR@0.50 **62.51%**、SR@0.75 **40.44%**、T1(256/288) **1.81 / 2.04 ms**、E2E **42.48 FPS**；
+     - 微调版 `lighttrack_casia_ft_ep27`：AUC **54.82%**（+4.29%）、DP@20 **71.89%**（+8.40%）、P_norm **62.84%**（+6.72%）、Mean CLE **112.22 px**（-23.50 px）、Lost Rate **20.95%**（+6.31%，主要退化集中在 `video15`/`video18`/`video20`）、SR@0.50 **69.10%**、SR@0.75 **41.74%**、T1(256/288) **1.74 / 1.92 ms**、E2E **42.15 FPS**。
+  3. **RK3588 协同交接文档**：
+     - 将 RK3588 端 3 项待评估修改建议、已交付模型/校准资产路径与 20 序列实测参考写入 `D:\PyProjects\RK3588\待执行方案\05_并发安全加固与SOT模型选型UI优化建议.md`。
+- **下一步**：结合全量 20 序列与外场实机飞行跟踪情况持续打磨模型抗跟丢能力并推进方案 07 消融研究。

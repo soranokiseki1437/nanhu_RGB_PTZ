@@ -286,6 +286,7 @@ bool OnnxSotTracker::initializeSearchSession(SearchNet& net, const QString& mode
 
 bool OnnxSotTracker::loadModel(const SotTrackerConfig& cfg)
 {
+    std::lock_guard<std::recursive_mutex> lock(m_mutex);
     releaseAll();
     m_config = cfg;
 

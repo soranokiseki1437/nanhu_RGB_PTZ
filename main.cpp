@@ -28,6 +28,8 @@ int main(int argc, char *argv[])
     qRegisterMetaType<ProcessResult>("ProcessResult");
     qRegisterMetaType<LoginResult>("LoginResult");
     qRegisterMetaType<TrackResult>("TrackResult");
+    qRegisterMetaType<TrackingKernel>("TrackingKernel");
+    qRegisterMetaType<AMFTTrackingState>("AMFTTrackingState");
     
     MainWindow w;
     w.show();
