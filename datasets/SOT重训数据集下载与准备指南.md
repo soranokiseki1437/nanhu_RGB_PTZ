@@ -1,184 +1,146 @@
-# SOT 重训与抗虚警评估数据集下载与准备指南
+# 可见光反无人机 SOT 数据集下载与准备指南
 
 > **归属工程**：[RGB_PTZ_Integrated](file:///d:/PyProjects/RGB_PTZ_Integrated)  
-> **覆盖数据集**：`Drone-vs-Bird`（地对空飞鸟干扰与抗虚警校验集）、`LaSOT`（大规模长时单目标跟踪通用基准）
+> **覆盖数据集**：`MM-UAV`（RGB 支路）、`UAV-Anti-UAV`（V1.5 纯 RGB）、`VETD220`（APS 可见光支路）、`FRED`（RGB 支路）  
+> **存储规范**：统一存放于独立非系统盘 **SSD**（建议目录 `D:\Datasets_AntiUAV_RGB\` 或训练机对应高速数据盘）；仅保留可见光图像帧与标注文件，跳过事件流与红外流以节省空间。
 
 ---
 
-## 一、 磁盘空间占用与存储配置总览
+## 一、 空间需求与数据集总览
 
-| 数据集 | 规模与序列数 | 压缩包精确体积 | 解压后净占用 | 建议预留空间（逐包解压删包 / 压缩包并存） |
-| :--- | :--- | :---: | :---: | :---: |
-| **Drone-vs-Bird**（官方挑战赛版） | 77 段训练视频（SD ~ 4K） | 约数 GB ~ 十余 GB | 视抽帧比例而定 | **≥ 30–50 GB** |
-| **Drone-vs-Bird**（社区图像子集） | 预处理图像帧子集（仅联调脚本） | 约 1 GB | 约 1 GB | **≥ 3 GB** |
-| **LaSOT**（主集） | 70 类 / 1,400 段视频 | **247.98 GB**（230.95 GiB） | 约 250–280 GB | 逐包解压并删包 **≥ 320–350 GB**<br>压缩包与解压并存 **≥ 500 GB** |
-| **LaSOT-ext**（扩展集，可选） | 15 类 / 150 段视频 | **63.88 GB**（59.50 GiB） | 约 65–70 GB | **≥ 100 GB**（并存需 **≥ 140 GB**） |
-
-**存储介质与路径规范**：
-* 统一存放于独立非系统盘 **NTFS 格式固态硬盘（SSD）**（推荐路径 `D:\Datasets_SOT\`），避免进入本工程 Git 仓库目录树导致仓库检索与版本控制变慢；
-* `LaSOT` 包含数百万张 JPG 小文件，机械硬盘随机读取速率极低，训练与评测必须部署在 SSD 上。
+| 数据集 | 视角与模态 | 真实规模与划分 | 拉取筛选策略 | 建议预留空间（SSD） |
+| :--- | :--- | :--- | :--- | :---: |
+| **`MM-UAV`** (arXiv:2511.18344) | 地对空；提取 **RGB 支路** | `1,200` train / `121` test 序列 | 仅保留 RGB 视频/帧与标注（跳过 IR 与 Event 流），按 `track_id` 拆为 SOT 单目标序列 | **≥ 180–240 GB** |
+| **`UAV-Anti-UAV`** (arXiv:2512.07385, V1.5) | 空对空；**纯 RGB** | `1,400` train / `420` test 序列（5 类无人机） | 全量拉取（原生 SOT 目录格式，用 `Videos2Frames.py` 抽帧） | **≥ 150–220 GB** |
+| **`VETD220`** (*IEEE T-CSVT*) | 地对空；提取 **APS 可见光支路** | `220` 序列（分 `train` / `test`） | 仅保留 `aps/` 可见光帧与 `label.txt`（跳过 `event/`） | **≥ 20–40 GB** |
+| **`FRED`** (ACM MM 2025) | 地对空；提取 **RGB 支路** | 分 `train` / `test` 序列 | 仅保留 RGB 帧与 `coordinates_rgb.txt` / `coordinates.txt`（跳过事件流） | **≥ 40–80 GB** |
 
 ---
 
-## 二、 Drone-vs-Bird Detection Challenge 数据集
+## 二、 `MM-UAV`（RGB 支路，地对空）
 
-### 2.1 数据集规格与用途
-* **学术出处**：WOSDETC *Drone-vs-Bird Detection Grand Challenge*（IEEE AVSS / ICASSP / IJCNN 挑战赛基准）
-* **数据体量与特征**：包含 **77 段**训练视频序列（平均每段约 **1,384 帧**），分辨率覆盖标清至 **4K（3840×2160）**；画面包含多型号旋翼/固定翼无人机、远距离弱小目标（低对比度、强逆光、复杂地表与天空背景）及大量飞鸟群干扰；仅对无人机目标进行边界框标注（飞鸟作为纯负样本干扰存在）。
-* **工程定位**：用于验证条件式二级抗虚警校验模块（`VaL_CNN`）及检测重捕链路在复杂飞鸟干扰下的虚警抑制能力（FP/frame）。
-* **空间占用与抽帧建议**：官方原始视频总体积约数 GB 至十余 GB；若全部以无损 PNG 逐帧展开会导致磁盘占用急剧膨胀，建议按需抽取关键帧或按固定步长抽取 JPG 帧，预留 **≥ 30–50 GB** 空间即可满足视频存储、抽帧缓存与标注转换需求。
+### 2.1 官方信息与下载渠道
+* **论文与项目主页**：[arXiv:2511.18344](https://arxiv.org/abs/2511.18344) | `https://xuefeng-zhu5.github.io/MM-UAV/`
+* **官方代码与评测仓库**：`https://github.com/JJGU2291/MM-UAV-Benchmark`、`https://github.com/JJGU2291/MM-UAV-Evaluation-ToolKit`
+* **国内公开下载入口**：
+  * **魔搭 ModelScope（推荐国内直拉）**：`https://www.modelscope.cn/datasets/JinjieGu/MM-UAV`
+  * **百度网盘**：`https://pan.baidu.com/s/1xYzvams9X972rGBm-RgY_g?pwd=mmmm`（提取码：`mmmm`）
 
-### 2.2 官方原版真货获取与国内校园网拉取规范
-WOSDETC 官方原版 77 段视频受科研数据使用协议（DUA）限制，**国内不存在公开免申请的官方原版镜像**；获取官方完整原版数据的唯一正规途径为邮件申请：
-
-1. **官方 GitHub 仓库（标注文件、评测工具与目录规范）**：  
-   `https://github.com/wosdetc/challenge`
-2. **原始视频序列邮件申请流程**：
-   * 使用**高校教育邮箱（`.edu.cn`）**提交申请（更容易通过学术身份审核）；
-   * 从官方仓库获取并填写签署 **Data Usage Agreement（DUA，数据使用协议）**；
-   * 将签字后的 DUA 发送至官方竞赛组委会邮箱：**`wosdetc@googlegroups.com`**；
-   * 审核通过后，组委会将通过邮件回复训练与测试视频序列的下载链接。
-3. **国内校园网多线程断点续传下载**：
-   收到官方邮件下载链接后，使用 `aria2c` 开启多线程与断点续传拉取视频压缩包，避免大文件单线程连接超时中断：
-   ```powershell
-   aria2c -x 16 -s 16 -c "<官方邮件提供的视频下载链接>" -d D:\Datasets_SOT\Drone-vs-Bird\videos
-   ```
-4. **等待审核期间的管线联调替代源（非官方 77 段基准）**：
-   第三方社区（如 Mendeley Data、Kaggle、OpenDataLab）收录的 ~1 GB 预处理图像子集并非官方 77 段连续长视频基准，仅用于在等待 DUA 审核期间先行验证 `VaL_CNN` 数据加载与训练脚本通路，不可替代官方基准用于最终消融评测。
-5. **辅助标注与格式转换开源工具参考**：
-   * 辅助标签规范与帧转换说明：`https://raysonlaroca.github.io/supp/drone-vs-bird/`
-   * 竞赛数据加载参考仓库：`https://github.com/yjwong1999/IJCNN2025-DvB`、`https://github.com/i-sahajmistry/BvD-ICASSP-2023`
-
-### 2.3 标注格式与本地目录组织
-* **官方逐帧文本标注格式**（每个视频对应一份 `.txt` 文件，仅记录存在无人机目标的帧，末尾包含目标类别字段）：
-  ```text
-  <framenum> <num_objs> <top_x_1> <top_y_1> <width_1> <height_1> <class_1> [<top_x_2> <top_y_2> <width_2> <height_2> <class_2> ...]
-  ```
-* **本地建议目录结构**：
-  ```text
-  D:\Datasets_SOT\Drone-vs-Bird\
-  ├── videos\                # 原始视频序列文件
-  ├── annotations\           # 逐序列官方 txt 标注文件
-  └── frames_yolo\           # 按需抽帧转换后的图像与 YOLO 格式标签（可选）
-  ```
-* **完整性校验**：核对 `annotations\` 与 `videos\` 中 **77 段**训练序列一一对应，确保无空文件或损坏视频流。
-
----
-
-## 三、 LaSOT（Large-scale Single Object Tracking）数据集
-
-### 3.1 数据集规格与用途
-* **学术出处**：Heng Fan 等人提出的大规模长时单目标跟踪基准（CVPR 2019 / IJCV 2021）
-* **官方权威入口与真伪校验索引**：
-  * **作者官方项目与下载汇总页**：`https://hengfan2010.github.io/projects/LaSOT/`
-  * **Stony Brook 官方下载页（须使用 `http://` 访问）**：`http://vision.cs.stonybrook.edu/~lasot/download.html`
-  * **官方 70 类分卷 CRC-32 / MD5 / SHA-1 校验表**：`http://vision.cs.stonybrook.edu/~lasot/data/md5.txt`
-  * **官方扩展集 SHA-1 校验表**：`http://vision.cs.stonybrook.edu/~lasot/data/extension_subset_sha1.txt`
-  * **官方评测工具库**：`https://github.com/HengLan/LaSOT_Evaluation_Toolkit`
-* **数据体量与版本划分**：
-  * **会议版（LaSOT 主集，70 类 / 1,400 段视频）**：70 个独立类别 `.zip` 压缩包总计 **247.98 GB**（230.95 GiB），解压后净占约 **250–280 GB**；覆盖长时连续跟踪、全遮挡重现、视野出界与显著尺度变化；
-  * **期刊扩展子集（LaSOT-ext，新增 15 类 / 150 段视频）**：15 个类别 `.zip` 压缩包总计 **63.88 GB**（59.50 GiB），解压后约 **65–70 GB**；包含高难度相似干扰物与小尺度运动目标。
-* **工程定位**：用于自研轻量 SOT 网络（`Rep-LightTrack`）的长时表观表征、尺度回归与抗遮挡能力预训练及长时跟踪评测。
-
-### 3.2 国内校园网可用下载渠道与实操规范
-
-#### 渠道一：官方百度网盘免提取码分流（校园网最稳直达）
-
-作者团队官方维护、无需提取码的国内网盘分流（训练与测试集划分由 `training_set.txt` 与 `testing_set.txt` 定义，下载全量即可完整覆盖）：
-* **70 类独立 `.zip` 分卷分享（推荐，便于分批下载与按 `md5.txt` 逐包校验）**：  
-  `https://pan.baidu.com/s/1xFANiqkBHytE7stMOLUpLQ`
-* **全量单目录打包分享（官方整包 MD5：`2f9fb392c6e2ce0192bba0d531703e2d`）**：  
-  `https://pan.baidu.com/s/1UbcQIU-Fpps7Jqq4WHRRkA`
-
-#### 渠道二：Hugging Face 作者官方仓库 `l-lt/LaSOT`（命令行自动化断点续传）
-
-仓库 `l-lt/LaSOT` 与 `l-lt/LaSOT-ext` 由论文第一作者 Heng Fan 维护，内容为 70 个类别 `.zip` 与 `training_set.txt` / `testing_set.txt`（扩展集为 15 个类别 `.zip`）。
-
-**实操执行规范**：
-1. **环境变量配置**：设置 `$env:HF_ENDPOINT="https://hf-mirror.com"` 与 `$env:HF_HUB_DISABLE_XET="1"`（规避 Xet 存储协议 `xet-read-token` 报错）；
-2. **压缩包解压层级**：单个 `<cat>.zip` 解压后直接展开 `<cat>-1\`、`<cat>-2\` 目录（无外层 `<cat>\` 父目录），需按类别解压至 `LaSOT\<cat>\` 目录；核对 `md5.txt` 后逐包删除原 `.zip` 可释放约 231 GiB 磁盘缓冲空间。
-
-**PowerShell 环境配置**：
-```powershell
-pip install -U huggingface_hub
-$env:HF_ENDPOINT="https://hf-mirror.com"
-$env:HF_HUB_DISABLE_XET="1"
+### 2.2 拉取与 SOT 标准化命令
+```bash
+pip install -U modelscope
+# 通过 ModelScope CLI 或 SDK 拉取至高速数据盘（按仓库结构仅保留 RGB 支路文件）
+modelscope download --dataset JinjieGu/MM-UAV --local_dir ./MM-UAV_raw
 ```
+* **格式转换规范**：原始 `MM-UAV` 按多目标跟踪（MOT，带 `track_id`）组织；训练准备脚本按每个视频内连续出现的 `track_id` 拆分为独立的单目标跟踪（SOT）序列文件夹（过短片段 `< 15` 帧或目标尺寸 `<= 2 px` 自动过滤），保留对应 RGB 图像帧与逐帧 `[x, y, w, h]` 标注，清理原始红外与事件流文件。
 
-**Python 拉取与按类别规范解压脚本**：
+### 2.3 目标目录结构与校验清单
+```text
+MM-UAV/
+├── train_sot/                 # 由 1,200 段地对空 RGB 训练视频拆分的单目标轨迹序列
+│   ├── seq_0001_id1/
+│   │   ├── img/               # *.jpg
+│   │   └── groundtruth.txt    # 逐帧 [x, y, w, h]
+│   └── ...
+└── test_sot/                  # 由 121 段地对空 RGB 测试视频拆分的单目标轨迹序列
+```
+* **完整性校验**：确认 `train_sot/` 与 `test_sot/` 全部由 `MM-UAV` 原始 `train` 与 `test` 严格隔离转换，严禁跨划分混用；抽查每条序列图像帧数与 `groundtruth.txt` 行数一致。
+
+---
+
+## 三、 `UAV-Anti-UAV`（V1.5，纯 RGB 空对空）
+
+### 3.1 官方信息、协议与下载渠道
+* **论文与官方仓库**：[arXiv:2512.07385](https://arxiv.org/abs/2512.07385) | `https://github.com/983632847/Awesome-Multimodal-Object-Tracking/tree/main/UAV-Anti-UAV`
+* **使用许可（严格遵守）**：`Academic Research Use Only`（仅限学术研究使用，严禁商用与军用）。
+* **公开下载入口**：
+  * **百度网盘（国内首选）**：`https://pan.baidu.com/s/139xn-nKY4KbTOupCn2XDyg?pwd=UAVU`（提取码：`UAVU`）
+  * **Google Drive**：`https://drive.google.com/drive/folders/1Rvd7HcYirOEclB1xcnPNA_mL3fpvwgWI?usp=sharing`
+
+### 3.2 抽帧与目录结构
+下载并解压 `Train`（1,400 序列）与 `Test`（420 序列）后，使用官方仓库提供的 `Videos2Frames.py` 将各序列 `.mp4` 抽取为 `imgs/*.jpg` 帧序列。
+
+```text
+UAV-Anti-UAV/
+├── Train/
+│   ├── UAV-Anti-UAV_Train_000001/
+│   │   ├── imgs/                  # 00000001.jpg ~ ...
+│   │   ├── groundtruth_rect.txt   # 逐帧 [x, y, w, h]
+│   │   ├── absent.txt             # 目标缺失标记 (1=缺失, 训练时过滤)
+│   │   ├── attributes.txt
+│   │   └── language.txt
+│   └── ... (共 1,400 条训练序列)
+└── Test/
+    ├── UAV-Anti-UAV_Test_000001/
+    └── ... (共 420 条测试序列)
+```
+* **完整性校验**：`Train/` 下共 **1,400** 个序列目录，`Test/` 下共 **420** 个序列目录；每个目录均已抽出 `imgs/` 且图片数量与 `groundtruth_rect.txt`、`absent.txt` 行数匹配。
+
+---
+
+## 四、 `VETD220`（APS 可见光支路，地对空）
+
+### 4.1 官方信息与下载渠道
+* **官方仓库**：`https://github.com/QiuuuJY/VETD220`
+* **百度网盘下载**：`https://pan.baidu.com/s/1-d7QWWP78XauCHS5_KfXYg`（提取码：`qwer`）
+
+### 4.2 精简解压与目录结构
+解压后仅保留各序列内的 **`aps/`**（可见光强度帧）与 **`label.txt`**（逐帧目标框），删除 `event/` 目录以节省存储空间。
+
+```text
+VETD220/
+├── train/
+│   ├── list_train.txt
+│   ├── sequence_001/
+│   │   ├── aps/                   # 可见光强度帧
+│   │   └── label.txt              # 逐帧边界框标注
+│   └── ...
+└── test/
+    ├── list_test.txt
+    └── ...
+```
+* **完整性校验**：对照 `list_train.txt` 与 `list_test.txt`，确认总计 **220** 个序列的 `aps/` 图像帧数与 `label.txt` 行数一一对应。
+
+---
+
+## 五、 `FRED`（RGB 支路，地对空）
+
+### 5.1 官方信息与下载渠道
+* **论文与项目主页**：[arXiv:2506.05163](https://arxiv.org/abs/2506.05163)（ACM MM 2025）| `https://github.com/miccunifi/FRED` | `https://miccunifi.github.io/FRED/`
+* **公开下载入口**：
+  * **Hugging Face**：`https://huggingface.co/datasets/GabrieleMagrini/FRED`
+  * **Google Drive 镜像**：`https://drive.google.com/drive/folders/1pISIErXOx76xmCqkwhS3-azWOMlTKZMp?usp=share_link`
+  * **划分索引文件**：`https://github.com/miccunifi/FRED/tree/main/dataset_splits`
+
+### 5.2 国内镜像拉取与精简脚本（仅提取 RGB 帧与标注）
 ```python
 import os
-import zipfile
-from pathlib import Path
-
 os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
 os.environ["HF_HUB_DISABLE_XET"] = "1"
 
 from huggingface_hub import snapshot_download
 
-zip_root = Path(r"D:\Datasets_SOT\LaSOT_zips")
-lasot_root = Path(r"D:\Datasets_SOT\LaSOT")
-lasot_root.mkdir(parents=True, exist_ok=True)
-
-# 1. 拉取 LaSOT 主集压缩包（70 个 .zip + training_set.txt + testing_set.txt，约 230.95 GiB）
-#    若需分批拉取，可追加参数：allow_patterns=["training_set.txt", "testing_set.txt", "airplane.zip", "bird.zip"]
 snapshot_download(
-    repo_id="l-lt/LaSOT",
+    repo_id="GabrieleMagrini/FRED",
     repo_type="dataset",
-    local_dir=str(zip_root),
+    local_dir="./FRED_archives",
     max_workers=4,
 )
-
-# 2. 按需拉取 LaSOT-ext 扩展集压缩包（15 个 .zip，约 59.50 GiB）
-# snapshot_download(
-#     repo_id="l-lt/LaSOT-ext",
-#     repo_type="dataset",
-#     local_dir=r"D:\Datasets_SOT\LaSOT-ext_zips",
-#     max_workers=4,
-# )
-
-# 3. 将 split 文件移动到 LaSOT 根目录，并逐包解压至 LaSOT\<category>\ 后删包释放空间
-for txt_name in ("training_set.txt", "testing_set.txt"):
-    src = zip_root / txt_name
-    if src.exists():
-        src.replace(lasot_root / txt_name)
-
-for zf_path in sorted(zip_root.glob("*.zip")):
-    cat_dir = lasot_root / zf_path.stem
-    cat_dir.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(zf_path, "r") as zf:
-        zf.extractall(cat_dir)
-    zf_path.unlink()  # 确认解压无误后删除原 zip；如需保留校验请先核对 md5.txt 再删除
 ```
+* **解压筛选规范**：`FRED` 按序列打包为 `.zip`，且在 RGB 图像周边做了统一对齐填充：
+  - 仅解压 RGB 图像目录与 **`coordinates_rgb.txt`**（不含填充区的纯 RGB 原始边界框）及 `coordinates.txt`，跳过事件相机数据流；
+  - 多目标片段按文件中给出的 `id` 拆分为单目标轨迹序列。
 
-#### 渠道三：`LaSOT-ext` 官方 HTTP 直连备选
-* **扩展集单文件直连（59.19 GiB / 63.56 GB，须用 `http://`）**：  
-  `http://vision.cs.stonybrook.edu/~lasot/data/LaSOT_extension_subset.zip`
-* 可配合 `aria2c -x 8 -s 8 -c` 断点续传拉取，下载后与 `extension_subset_sha1.txt` 比对 SHA-1 校验码。
-
-#### 渠道四：第三方平台备选（OpenDataLab）
-* `OpenDataLab`（`https://opendatalab.com/OpenDataLab/LaSOT`）属于需注册登录并配置 AK/SK 的第三方备选渠道；使用前需登录官网确认目标条目是否提供平台原生文件直下，不作为无账号校园网环境的首选通道。
-
-### 3.3 本地目录组织与完整性校验
-* **本地目录结构**：
-  ```text
-  D:\Datasets_SOT\
-  ├── LaSOT\
-  │   ├── training_set.txt
-  │   ├── testing_set.txt
-  │   ├── airplane\
-  │   │   ├── airplane-1\
-  │   │   │   ├── img\               # 连续视频帧 (*.jpg)
-  │   │   │   ├── groundtruth.txt    # 逐帧 [x, y, w, h] 标注
-  │   │   │   ├── full_occlusion.txt # 全遮挡属性标志
-  │   │   │   ├── out_of_view.txt    # 出视野属性标志
-  │   │   │   └── nlp.txt            # 文本描述
-  │   │   └── ...
-  │   └── ... (共 70 个类别目录)
-  └── LaSOT-ext\                     # 扩展集 15 个类别目录（可选）
-  ```
-* **完整性与真伪校验**：
-  1. **哈希真伪校验**：解压前在 PowerShell 中对任意下载包执行 `Get-FileHash <cat>.zip -Algorithm MD5`（扩展集用 `-Algorithm SHA1`），与官方 `md5.txt` / `extension_subset_sha1.txt` 逐项比对一致（例如 `airplane.zip` 的 MD5 应为 `3116C3B9F7AB328B254D2D5647963C94`）；
-  2. **目录结构校验**：确认 `LaSOT\` 根目录下共包含 **70** 个类别文件夹，累计 **1,400** 个子序列目录，且存在 `training_set.txt` 与 `testing_set.txt`；
-  3. **序列文件校验**：每个序列目录下均包含 `img\` 帧目录与行数一致的 `groundtruth.txt`、`full_occlusion.txt`、`out_of_view.txt`；
-  4. **扩展集校验**：若拉取 `LaSOT-ext\`，确认包含 **15** 个类别目录、累计 **150** 个子序列。
+### 5.3 目标目录结构与校验清单
+```text
+FRED/
+├── train_rgb/
+│   ├── seq_001/
+│   │   ├── rgb/                   # RGB 图像帧
+│   │   ├── coordinates_rgb.txt    # 逐帧边界框与 ID
+│   │   └── coordinates.txt
+│   └── ...
+└── test_rgb/
+    └── ...
+```
+* **完整性校验**：依据 `FRED/dataset_splits` 核对 `train_rgb/` 与 `test_rgb/` 序列总数齐全，每条序列均可正常解析 `coordinates_rgb.txt` 且无损坏帧。
