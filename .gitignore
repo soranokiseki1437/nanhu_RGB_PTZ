@@ -49,11 +49,7 @@ node_modules/
 Thumbs.db
 Desktop.ini
 *.lnk
-
-# ===== 历史备份归档 =====
-_archive/*
-!_archive/待执行方案_20261022/
-!_archive/思考工作区_20261116/
+~$*.docx
 
 # ===== 测试可视化临时输出 =====
 test_*.png
@@ -81,7 +77,4 @@ __pycache__/
 # ===== SOT 评测大文件 =====
 results/lighttrack/**/per_frame.csv
 results/lighttrack/**/amft.csv
-
-# ===== 批量下载的开放获取参考 PDF（本地保留供 Zotero 导入，不入库防膨胀） =====
-reference/papers/06_第1章补充文献_OA/*.pdf
 
