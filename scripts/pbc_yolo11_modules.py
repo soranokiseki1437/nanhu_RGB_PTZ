@@ -29,19 +29,19 @@ class S2DDown(nn.Module):
 
     def __init__(self, c1: int, c2: int):
         super().__init__()
-        self.s2d = nn.Conv2d(c1, 4 * c1, kernel_size=2, stride=2, groups=c1, bias=False)
+        self.c1 = c1
         w = torch.zeros(4 * c1, 1, 2, 2)
         for c in range(c1):
             w[4 * c + 0, 0, 0, 0] = 1.0
             w[4 * c + 1, 0, 0, 1] = 1.0
             w[4 * c + 2, 0, 1, 0] = 1.0
             w[4 * c + 3, 0, 1, 1] = 1.0
-        self.s2d.weight.data.copy_(w)
-        self.s2d.weight.requires_grad_(False)
+        self.register_buffer("s2d_weight", w)
         self.proj = Conv(4 * c1, c2, 1, 1)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.proj(self.s2d(x))
+        y = F.conv2d(x, self.s2d_weight.to(dtype=x.dtype), stride=2, groups=self.c1)
+        return self.proj(y)
 
 
 class SGPFusion(nn.Module):
