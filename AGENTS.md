@@ -52,3 +52,18 @@
    - 云台机电伺服严格遵循 Pelco-D 串口协议，水平/俯仰速度严格执行 63 物理限幅与安全死区控制。
 4. **代码完整性**：
    - 维护既有注释与文档结构，非用户显式要求不破坏现有接口契约。
+
+---
+
+## 五、 学术文献检索、官方元数据采集与 Zotero 归档规范
+
+1. **官方元数据直拉铁律**：
+   - 严禁凭网页搜索摘要手工拼写 BibTeX 条目；英文期刊与会议论文必须通过 **CrossRef REST API**（`https://api.crossref.org/works/<doi>`）或 **arXiv 官方 API** 拉取出版商原版元数据，确保完整包含 `DOI`、`ISSN`/`ISBN`、`author`、`publisher`、`publicationTitle`/`proceedingsTitle`、规范 `conferenceName`、`volume`/`issue`/`pages`、`date`、`url` 与 `libraryCatalog`；
+   - 国内核心期刊必须核验并补全官方 `ISSN` 与出版单位；国内博硕士学位论文与 CNKI 文献在脚本无法直连获取完整题录时，须明确标明官方题名与知网检索式。
+2. **结构化中文标签与可读摘要**：
+   - 生成的 `.bib` 导入文件须同步写入统一中文 `keywords`（章节归属 + 文献角色 + 核心技术，3–4 个）及简洁中文定位摘要（若原条目无官方摘要），确保在 Zotero 中一目了然。
+3. **官方开放获取 PDF 校验与附件绑定**：
+   - 仅从官方开放获取源（arXiv、CVF Open Access、高校/机构官方仓储或本地已归档 `reference/papers/`）下载 PDF，逐一校验 `%PDF-` 文件头与文件体积，并按 Zotero `BibTeX.js` 规范（`Full Text PDF:D\:/...pdf:application/pdf`）写入 `file` 字段；非 OA 或反爬站点仅保留官方元数据与链接。
+4. **选型与去重安全准则**：
+   - 文献选型遵循“契合度优先、优质高水平期刊/顶会优先、较新年份与必引经典兼顾、硕博论文同契合度博士优先”；生成导入文件前须与本地 Zotero 库执行只读去重；
+   - 如需直接写入 `zotero.sqlite`，必须先确认 Zotero 进程已完全退出、创建时间戳备份、在单事务内写入并将更新条目标记为 `synced = 0`，完成后强制执行 `PRAGMA integrity_check` 与外键校验。
