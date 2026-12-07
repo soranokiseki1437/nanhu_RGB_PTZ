@@ -45,7 +45,7 @@ flowchart LR
 | **编译状态** | 🟢 **通过（0 错误）** | Release 构建已通过（`build/release/` 与 `build/app_build/release/` 同步刷新），主工程、`test_amft`、`test_sot_tracker` 基于 Qt 6.12.0 / C++17 / MinGW 13.1 64-bit 完好编译链接 |
 | **GPU 推理基准** | 🟢 **DirectML 硬件加速：YOLO11n_Merged 2.96ms / YOLO11s_Merged 4.73ms；LightTrack 纯前向 1.83ms (0.58 GFLOPs)** | NVIDIA RTX 5070 Laptop GPU：满足 <=5ms 机电伺服硬实时要求；`test_detector` 与 `test_amft` 离线验证通过，待整机实机闭环验证 |
 | **传统算法与伺服** | 🟢 **Step 1~6 完备** | DsstCore 传统相关滤波算法、AMFT 三维可靠度评估（5/5 PASS 100% 通过）、变焦动态纠偏与云台负反馈伺服闭环稳定运行 |
-| **待执行核心任务** | 🟡 **推进 LightTrack 深度跟踪整机闭环验证（方案 05）、外场变焦联调、`VaL_CNN` 抗虚警校验、RK3588 边缘移植（方案 06）与学术创新重训实验准备（方案 07）** | 推进方案 05 序列与外场整机跟踪验证；补充 `VaL_CNN` 压制出视野帧瞬态虚警；连接相机与云台开展外场实机长焦变焦飞行跟踪测试；筹备方案 06 与方案 07 |
+| **待执行核心任务** | 🟡 **推进 LightTrack 深度跟踪整机闭环验证（方案 05）、外场变焦联调、RK3588 边缘移植（方案 06）与学术创新重训实验准备（方案 07）** | 推进方案 05 序列与外场整机跟踪验证；连接相机与云台开展外场实机长焦变焦飞行跟踪测试；筹备方案 06 与方案 07 |
 | **Git 工作区状态** | 🟢 **良好** | 脚本、C++ 重捕优化、评测数据与论文材料均已对齐，执行全量提交与远程同步 |
 
 ---
@@ -206,15 +206,14 @@ flowchart LR
 - [x] **04-1.3 伺服平稳软启动**：从 LOST 态重捕时清零卡尔曼滤波速度与协方差，清空 PID 积分，杜绝机电伺服甩头冲击。
 - [x] **04-1.4 单元回归测试**：主工程 Release 构建通过（0 告警 0 错误），`test_amft.exe` 4/4 PASS 100% 通过。
 
-### 阶段五：YOLO 空域目标检测重训、免重启热切换与抗虚警校验（方案 03，已全面闭环）
+### 阶段五：YOLO 空域目标检测重训与免重启热切换（方案 03，已全面闭环）
 - [x] **03-1 数据工程与格式标准化**：DUT Anti-UAV 7,800 份 XML 标注与 CASIA-Anti-UAV300 关键帧融合构建 `Anti-UAV-Merged`（16,985 张：Train 11,772 / Val 5,213），生成 [datasets/anti_uav.yaml](file:///d:/PyProjects/RGB_PTZ_Integrated/datasets/anti_uav.yaml) 与 [datasets/anti_uav_merged.yaml](file:///d:/PyProjects/RGB_PTZ_Integrated/datasets/anti_uav_merged.yaml)。
 - [x] **03-2 跨平台训练流水线与静态 ONNX 导出**：完成 [scripts/train_uav_detector.py](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/train_uav_detector.py) 与 opset 17 纯静态单输入 ONNX (`1x3x640x640`) 导出验证。
 - [x] **03-3 视频域融合数据集 (`Anti-UAV-Merged`) 300 轮从零重训与闭环重捕评测**：
   - 完成 `yolo11n_merged_scratch`（Merged mAP@50 **93.27%** / Recall **89.67%**, DUT mAP@50 **87.02%**）与 `yolo11s_merged_scratch`（Merged mAP@50 **94.68%** / Recall **91.94%**, DUT mAP@50 **90.19%** / mAP@50-95 **57.38%**）全量 300 轮收敛与静态 ONNX 导出（DirectML 纯推理 2.96 ms / 4.73 ms）；
   - 完成 7 序列 C++ DirectML 冷重捕基准评测与 `ObjectTracker` 尺度放宽/高置信软门控优化（`yolo11s_merged_scratch` 有效帧劫持降至 0.11%、HitCLE 降至 4.8~4.9 px）。
-- [x] **03-4 硕士论文多维打点与成果归档**：在 `Anti-UAV-Merged`（5,213 张）与 `DUT Anti-UAV`（2,600 张）双验证集及 7 序列冷重捕基准上完成统一打点，指标与曲线归档至 [YOLO可见光反无人机目标检测训练与消融实验研究.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/论文碎片材料/02_YOLO可见光反无人机目标检测训练与消融实验研究/YOLO可见光反无人机目标检测训练与消融实验研究.md)。
+- [x] **03-4 硕士论文多维打点与成果归档**：在 `Anti-UAV-Merged`（5,213 张）与 `DUT Anti-UAV`（2,600 张）双验证集及 7 序列冷重捕基准上完成统一打点，指标与曲线归档至 [YOLO11可见光反无人机目标检测研究.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/02_目标检测研究/YOLO11可见光反无人机目标检测研究.md)。
 - [x] **03-5 C++ 多规格模型免重启热切换**：`OnnxDetector` 互斥锁加固与界面下拉菜单无缝实时重载。
-- [ ] **03-6 VaL_CNN 抗虚警二级校验**：放宽初筛低门限（0.2）同时抑制背景虚警（待补充数据集测试）。
 
 ### 阶段六：基于 LightTrack 原版轻量深度跟踪基线接入与工程验证（方案 05，进行中 / 待验证）
 - [x] **05-1 原版静态 ONNX 导出与张量校验**：导出 `lighttrack_template.onnx`、`lighttrack_search_256.onnx`、`lighttrack_search_288.onnx` 纯静态双输入计算图（opset 17）。
