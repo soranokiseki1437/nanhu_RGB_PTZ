@@ -21,7 +21,7 @@ from ultralytics.nn.modules.conv import Conv, DWConv
 from ultralytics.utils.loss import BboxLoss, v8DetectionLoss
 from ultralytics.utils.metrics import bbox_iou
 from ultralytics.utils.tal import TaskAlignedAssigner, bbox2dist
-from ultralytics.utils.torch_utils import autocast, fuse_conv_and_bn
+from ultralytics.utils.torch_utils import fuse_conv_and_bn
 
 
 class S2DDown(nn.Module):
@@ -195,7 +195,7 @@ def compute_ada_nwd_and_alpha(
     gt_xyxy_px: torch.Tensor,
     kappa: float = 0.8,
     tau: float = 8.0,
-    s0: float = 16.0,
+    s0: float = 10.0,
     eps: float = 1e-7,
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """
@@ -236,7 +236,7 @@ class ZSA_BboxLoss(BboxLoss):
         reg_max: int = 16,
         kappa: float = 0.8,
         tau: float = 8.0,
-        s0: float = 16.0,
+        s0: float = 10.0,
         lambda_s: float = 0.5,
     ):
         super().__init__(reg_max)
@@ -264,7 +264,7 @@ class ZSA_BboxLoss(BboxLoss):
         target_fg = target_bboxes[fg_idx]
         stride_fg = stride[fg_idx[1]]
 
-        with autocast(enabled=False, device=pred_fg.device.type):
+        with torch.amp.autocast(device_type=pred_fg.device.type, enabled=False):
             ciou = bbox_iou(pred_fg.float(), target_fg.float(), xywh=False, CIoU=True)
             pred_px = pred_fg.float() * stride_fg.float()
             target_px = target_fg.float() * stride_fg.float()
@@ -308,7 +308,7 @@ class TALCalibAssigner(TaskAlignedAssigner):
         topk2: int | None = None,
         kappa: float = 0.8,
         tau: float = 8.0,
-        s0: float = 16.0,
+        s0: float = 10.0,
         tal_gamma: float = 0.5,
     ):
         super().__init__(
@@ -347,7 +347,7 @@ class ZSADetectionLoss(v8DetectionLoss):
         use_tal_calib: bool = True,
         kappa: float = 0.8,
         tau: float = 8.0,
-        s0: float = 16.0,
+        s0: float = 10.0,
         lambda_s: float = 0.5,
         tal_gamma: float = 0.5,
     ):
@@ -392,7 +392,7 @@ _LOSS_CFG: dict[str, Any] = {
     "use_tal_calib": False,
     "kappa": 0.8,
     "tau": 8.0,
-    "s0": 16.0,
+    "s0": 10.0,
     "lambda_s": 0.5,
     "tal_gamma": 0.5,
 }
@@ -403,7 +403,7 @@ def configure_pbc_loss(
     use_tal_calib: bool = False,
     kappa: float = 0.8,
     tau: float = 8.0,
-    s0: float = 16.0,
+    s0: float = 10.0,
     lambda_s: float = 0.5,
     tal_gamma: float = 0.5,
 ) -> None:
@@ -449,11 +449,14 @@ def register_pbc_modules() -> None:
         tasks._SafeLoad._build = _patched_build
         tasks._SafeLoad._registry = None
 
-    # Extend tasks.parse_model to recognize C3k2_DPBC, S2DDown, and SGPFusion
+    # Extend tasks.parse_model to recognize C3k2_DPBC, S2DDown, and SGPFusion (compatible with Ultralytics 8.3 & 8.4)
     src = inspect.getsource(tasks.parse_model)
-    assert "A2C2f," in src, "Unexpected ultralytics.nn.tasks.parse_model signature."
-    src = src.replace("A2C2f,\n        }", "A2C2f, C3k2_DPBC, S2DDown,\n        }", 1)
-    src = src.replace("A2C2f,\n        }", "A2C2f, C3k2_DPBC,\n        }", 1)
+    assert "C2PSA," in src, "Unexpected ultralytics.nn.tasks.parse_model signature (C2PSA missing)."
+    src = src.replace("C2PSA,", "C2PSA, C3k2_DPBC, S2DDown,", 1)
+    idx_after_base = src.find("S2DDown,") + len("S2DDown,")
+    assert "C2PSA," in src[idx_after_base:], "Unexpected parse_model signature (repeat_modules C2PSA missing)."
+    src = src[:idx_after_base] + src[idx_after_base:].replace("C2PSA,", "C2PSA, C3k2_DPBC,", 1)
+    assert "elif m is Concat:" in src, "Unexpected parse_model signature (Concat branch missing)."
     src = src.replace(
         "elif m is Concat:\n            c2 = sum(ch[x] for x in f)",
         "elif m is Concat:\n            c2 = sum(ch[x] for x in f)\n"

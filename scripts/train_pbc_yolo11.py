@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Scheme A (PBC-YOLO11) 300-epoch from-scratch ablation training, dual-val + scale-bucketed evaluation,
-and static opset-17 ONNX export pipeline.
+and static opset-17 ONNX export pipeline (cross-platform Windows / Ubuntu RTX 4080 Super).
 
 Training hyperparameters strictly match the baseline yolo11n_merged_scratch / yolo11s_merged_scratch
 protocol in scripts/train_uav_detector.py.
@@ -20,9 +20,18 @@ import time
 from pathlib import Path
 
 import numpy as np
-import onnxruntime as ort
 import torch
 import yaml
+
+try:
+    import onnxruntime as ort
+except ImportError:
+    ort = None
+
+try:
+    import onnx
+except ImportError:
+    onnx = None
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.dirname(SCRIPT_DIR)
@@ -40,9 +49,16 @@ register_pbc_modules()
 from ultralytics import YOLO  # noqa: E402
 from ultralytics.utils.torch_utils import get_flops  # noqa: E402
 
-RESEARCH_DIR = os.path.join(BASE_DIR, "课题", "yolov11改进研究工作区")
-CONFIGS_DIR = os.path.join(RESEARCH_DIR, "configs")
-EXP_OUT_DIR = os.path.join(RESEARCH_DIR, "experiments")
+# Auto-detect standalone transfer workspace (G:\yolo or Ubuntu ~/yolo) vs main Windows repo
+_PORTABLE_CFG_DIR = os.path.join(BASE_DIR, "configs", "pbc_yolo11")
+_REPO_RESEARCH_DIR = os.path.join(BASE_DIR, "课题", "yolov11改进研究工作区")
+if os.path.isdir(_PORTABLE_CFG_DIR):
+    CONFIGS_DIR = _PORTABLE_CFG_DIR
+    EXP_OUT_DIR = os.path.join(BASE_DIR, "runs", "detect_uav", "pbc_summary")
+else:
+    CONFIGS_DIR = os.path.join(_REPO_RESEARCH_DIR, "configs")
+    EXP_OUT_DIR = os.path.join(_REPO_RESEARCH_DIR, "experiments")
+
 RUNS_ROOT = os.path.join(BASE_DIR, "runs", "detect_uav", "pbc_ablation")
 WEIGHTS_SCRATCH_DIR = os.path.join(BASE_DIR, "weights", "scratch")
 MODELS_DEPLOY_DIR = os.path.join(BASE_DIR, "models")
@@ -57,6 +73,7 @@ BASELINE_METRICS = {
         "desc": "Baseline YOLO11n",
         "params_m": 2.582,
         "gflops": 6.37,
+        "dml_ms": 2.96,
         "merged": {"precision": 0.9689, "recall": 0.8967, "mAP50": 0.9327, "mAP50_95": 0.6040},
         "dut": {"precision": 0.9495, "recall": 0.8134, "mAP50": 0.8702, "mAP50_95": 0.5391},
     },
@@ -66,6 +83,7 @@ BASELINE_METRICS = {
         "desc": "Baseline YOLO11s",
         "params_m": 9.413,
         "gflops": 21.42,
+        "dml_ms": 4.73,
         "merged": {"precision": 0.9715, "recall": 0.9194, "mAP50": 0.9468, "mAP50_95": 0.6227},
         "dut": {"precision": 0.9538, "recall": 0.8585, "mAP50": 0.9019, "mAP50_95": 0.5738},
     },
@@ -131,6 +149,37 @@ SCRATCH_TRAIN_CFG = dict(
 )
 
 
+def resolve_dataset_yaml(yaml_path: str) -> str:
+    """Resolve dataset root path inside YAML to the current machine's absolute directory."""
+    if not os.path.exists(yaml_path):
+        raise FileNotFoundError(f"Dataset YAML not found: {yaml_path}")
+    with open(yaml_path, "r", encoding="utf-8") as f:
+        cfg = yaml.safe_load(f) or {}
+
+    raw_path = str(cfg.get("path", "")).strip()
+    if raw_path and os.path.isabs(raw_path) and os.path.isdir(raw_path):
+        return yaml_path
+
+    candidates = []
+    if raw_path:
+        candidates.append(os.path.join(BASE_DIR, raw_path))
+    fname = os.path.basename(yaml_path).lower()
+    if "merged" in fname or "anti-uav-merged" in raw_path.lower():
+        candidates.append(os.path.join(BASE_DIR, "datasets", "Anti-UAV-Merged"))
+    elif "anti_uav" in fname or "anti-uav" in raw_path.lower():
+        candidates.append(os.path.join(BASE_DIR, "datasets", "Anti-UAV", "detection"))
+
+    resolved_dir = next((os.path.abspath(c) for c in candidates if os.path.isdir(c)), None)
+    if resolved_dir is None:
+        raise FileNotFoundError(f"Cannot resolve dataset directory for {yaml_path} (raw path: {raw_path!r})")
+
+    cfg["path"] = resolved_dir.replace("\\", "/")
+    with open(yaml_path, "w", encoding="utf-8") as f:
+        yaml.safe_dump(cfg, f, sort_keys=False, allow_unicode=True)
+    print(f"[*] Resolved dataset path: {yaml_path} -> {cfg['path']}")
+    return yaml_path
+
+
 def resolve_scaled_yaml(yaml_name: str, scale: str) -> str:
     src = os.path.join(CONFIGS_DIR, yaml_name)
     if scale == "n":
@@ -167,7 +216,9 @@ def compute_iou_matrix(boxes1: np.ndarray, boxes2: np.ndarray) -> np.ndarray:
     return inter / (a1[:, None] + a2[None, :] - inter + 1e-7)
 
 
-def evaluate_scale_buckets(model: YOLO, dataset_yaml: str, imgsz: int = 640, device: str = "0", conf: float = 0.25) -> dict:
+def evaluate_scale_buckets(
+    model: YOLO, dataset_yaml: str, imgsz: int = 640, device: str = "0", conf: float = 0.25
+) -> dict:
     """Evaluate per-scale recall (<8, 8-16, 16-32, >=32 px at 640 letterbox) and empty-frame FP."""
     with open(dataset_yaml, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
@@ -176,7 +227,8 @@ def evaluate_scale_buckets(model: YOLO, dataset_yaml: str, imgsz: int = 640, dev
     val_lbl_dir = val_img_dir.replace("images", "labels")
 
     img_paths = sorted(
-        p for p in glob.glob(os.path.join(val_img_dir, "*.*"))
+        p
+        for p in glob.glob(os.path.join(val_img_dir, "*.*"))
         if p.lower().endswith((".jpg", ".jpeg", ".png", ".bmp"))
     )
     buckets = {
@@ -211,10 +263,16 @@ def evaluate_scale_buckets(model: YOLO, dataset_yaml: str, imgsz: int = 640, dev
                             x2 = (cx + bw * 0.5) * orig_w
                             y2 = (cy + bh * 0.5) * orig_h
                             gt_xyxy.append([x1, y1, x2, y2])
-                            gt_s640.append(float(np.sqrt((bw * orig_w * letter_scale) * (bh * orig_h * letter_scale))))
+                            gt_s640.append(
+                                float(np.sqrt((bw * orig_w * letter_scale) * (bh * orig_h * letter_scale)))
+                            )
 
-            pred_boxes = res.boxes.xyxy.cpu().numpy() if res.boxes is not None and len(res.boxes) else np.zeros((0, 4))
-            pred_confs = res.boxes.conf.cpu().numpy() if res.boxes is not None and len(res.boxes) else np.zeros((0,))
+            pred_boxes = (
+                res.boxes.xyxy.cpu().numpy() if res.boxes is not None and len(res.boxes) else np.zeros((0, 4))
+            )
+            pred_confs = (
+                res.boxes.conf.cpu().numpy() if res.boxes is not None and len(res.boxes) else np.zeros((0,))
+            )
 
             if len(gt_xyxy) == 0:
                 empty_frames += 1
@@ -252,7 +310,7 @@ def evaluate_scale_buckets(model: YOLO, dataset_yaml: str, imgsz: int = 640, dev
 
 
 def verify_onnx_export(best_model: YOLO, onnx_path: str, imgsz: int = 640) -> dict:
-    """Verify static ONNX output shape [1, 5, 8400], numerical parity vs PyTorch, and ORT latency."""
+    """Verify static ONNX output shape [1, 5, 8400], numerical parity (when ORT is available), and Params/GFLOPs."""
     torch_m = best_model.model.cpu().float().eval()
     fuse_all_rep(torch_m)
     torch_m.fuse(verbose=False)
@@ -261,32 +319,41 @@ def verify_onnx_export(best_model: YOLO, onnx_path: str, imgsz: int = 640) -> di
     with torch.no_grad():
         pt_out = torch_m(torch.from_numpy(dummy))[0].cpu().numpy()
 
-    providers = ["CPUExecutionProvider"]
-    sess = ort.InferenceSession(onnx_path, providers=providers)
-    in_name = sess.get_inputs()[0].name
-    ort_out = sess.run(None, {in_name: dummy})[0]
-    max_abs_err = float(np.max(np.abs(pt_out - ort_out)))
-
-    # Measure DirectML latency if available
+    out_shape = list(pt_out.shape)
+    max_abs_err = None
     dml_ms = None
-    if "DmlExecutionProvider" in ort.get_available_providers():
-        try:
-            dml_sess = ort.InferenceSession(onnx_path, providers=["DmlExecutionProvider", "CPUExecutionProvider"])
-            for _ in range(10):
-                dml_sess.run(None, {in_name: dummy})
-            t0 = time.perf_counter()
-            iters = 50
-            for _ in range(iters):
-                dml_sess.run(None, {in_name: dummy})
-            dml_ms = round((time.perf_counter() - t0) * 1000.0 / iters, 3)
-        except Exception as e:
-            print(f"[!] DirectML benchmark skipped: {e}")
+
+    if onnx is not None:
+        om = onnx.load(onnx_path)
+        onnx.checker.check_model(om)
+        out_dims = [d.dim_value for d in om.graph.output[0].type.tensor_type.shape.dim]
+        if out_dims:
+            out_shape = out_dims
+
+    if ort is not None:
+        sess = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
+        in_name = sess.get_inputs()[0].name
+        ort_out = sess.run(None, {in_name: dummy})[0]
+        out_shape = list(ort_out.shape)
+        max_abs_err = round(float(np.max(np.abs(pt_out - ort_out))), 7)
+        if "DmlExecutionProvider" in ort.get_available_providers():
+            try:
+                dml_sess = ort.InferenceSession(onnx_path, providers=["DmlExecutionProvider", "CPUExecutionProvider"])
+                for _ in range(10):
+                    dml_sess.run(None, {in_name: dummy})
+                t0 = time.perf_counter()
+                iters = 50
+                for _ in range(iters):
+                    dml_sess.run(None, {in_name: dummy})
+                dml_ms = round((time.perf_counter() - t0) * 1000.0 / iters, 3)
+            except Exception as e:
+                print(f"[!] DirectML benchmark skipped: {e}")
 
     params = sum(p.numel() for p in torch_m.parameters())
     gflops = float(get_flops(torch_m, imgsz=imgsz))
     return {
-        "output_shape": list(ort_out.shape),
-        "max_abs_err_pt_vs_ort": round(max_abs_err, 7),
+        "output_shape": out_shape,
+        "max_abs_err_pt_vs_ort": max_abs_err,
         "fused_params": int(params),
         "fused_params_m": round(params / 1e6, 3),
         "fused_gflops": round(gflops, 2),
@@ -309,7 +376,7 @@ def write_summary_markdown(summary_data: dict, scale: str) -> None:
         "| :---: | :--- | :---: | :---: | :---: | :---: | :---: |",
         f"| **Exp 0** | {base['desc']} | {base['params_m']:.3f} | {base['gflops']:.2f} | "
         f"{base['merged']['precision']*100:.2f}% / {base['merged']['recall']*100:.2f}% / **{base['merged']['mAP50']*100:.2f}%** / **{base['merged']['mAP50_95']*100:.2f}%** | "
-        f"{base['dut']['precision']*100:.2f}% / {base['dut']['recall']*100:.2f}% / **{base['dut']['mAP50']*100:.2f}%** / **{base['dut']['mAP50_95']*100:.2f}%** | 2.96 |",
+        f"{base['dut']['precision']*100:.2f}% / {base['dut']['recall']*100:.2f}% / **{base['dut']['mAP50']*100:.2f}%** / **{base['dut']['mAP50_95']*100:.2f}%** | {base['dml_ms']:.2f} |",
     ]
 
     for exp_id in ["exp1", "exp2", "exp3", "exp4", "exp5"]:
@@ -354,25 +421,28 @@ def write_summary_markdown(summary_data: dict, scale: str) -> None:
     print(f"[+] 消融汇总 Markdown 已刷新: {md_path}")
 
 
-def run_smoke_test(scale: str = "n", device: str = "0") -> None:
+def run_smoke_test(scale: str = "n", device: str = "0", loss_kwargs: dict | None = None) -> None:
     """Verify all 5 configs, GPU AMP forward/backward gradients, ZSA-Loss + TAL-Calib, save/reload, RepCSD fold, and ONNX export."""
+    loss_kwargs = loss_kwargs or {}
     print("=" * 72)
-    print(f"[SMOKE TEST] Running full Scheme A self-verification on cuda:{device} (scale={scale})")
+    print(f"[SMOKE TEST] Running full Scheme A self-verification on cuda:{device} (scale={scale}, loss={loss_kwargs})")
     print("=" * 72)
     dev = torch.device(f"cuda:{device}" if torch.cuda.is_available() else "cpu")
 
     for exp_id, spec in EXP_SPECS.items():
         cfg_path = resolve_scaled_yaml(spec["yaml"], scale)
-        configure_pbc_loss(use_zsa_loss=spec["use_zsa_loss"], use_tal_calib=spec["use_tal_calib"])
+        configure_pbc_loss(
+            use_zsa_loss=spec["use_zsa_loss"],
+            use_tal_calib=spec["use_tal_calib"],
+            **loss_kwargs,
+        )
         y = YOLO(cfg_path)
         m = y.model.to(dev)
-        # Attach standard hyperparams namespace for criterion
         from ultralytics.utils import IterableSimpleNamespace
 
         m.args = IterableSimpleNamespace(box=7.5, cls=0.5, dfl=1.5)
         crit = m.init_criterion()
 
-        # Synthetic batch covering tiny (<6px), small (10px), medium (25px), large (90px) boxes + 1 empty image
         imgs = torch.randn(4, 3, 640, 640, device=dev)
         batch = {
             "batch_idx": torch.tensor([0, 0, 1, 2], dtype=torch.float32, device=dev),
@@ -404,14 +474,13 @@ def run_smoke_test(scale: str = "n", device: str = "0") -> None:
         assert grad_ok, f"{exp_id} produced non-finite gradients!"
         m.zero_grad(set_to_none=True)
 
-        # Verify RepCSD exact folding equivalence + weights_only checkpoint reload + static ONNX export on exp4 & exp5
         if exp_id in ("exp4", "exp5"):
             m.eval().cpu().float()
             x_test = torch.randn(1, 3, 640, 640)
             with torch.no_grad():
                 y_unfused = m(x_test)[0]
             with tempfile.TemporaryDirectory() as td:
-                ckpt_p = os.path.join(td, f"{exp_id}_test.pt")
+                ckpt_p = os.path.join(td, f"{exp_id}_{scale}_test.pt")
                 torch.save({"model": m}, ckpt_p)
                 reloaded = YOLO(ckpt_p)
                 with torch.no_grad():
@@ -420,23 +489,51 @@ def run_smoke_test(scale: str = "n", device: str = "0") -> None:
                 onnx_p = reloaded.export(format="onnx", imgsz=640, dynamic=False, opset=17, simplify=True)
                 ver = verify_onnx_export(reloaded, onnx_p, imgsz=640)
                 assert ver["output_shape"] == [1, 5, 8400], f"Bad ONNX shape: {ver['output_shape']}"
-                assert ver["max_abs_err_pt_vs_ort"] < 5e-3, f"High ORT error: {ver['max_abs_err_pt_vs_ort']}"
+                if ver["max_abs_err_pt_vs_ort"] is not None:
+                    assert ver["max_abs_err_pt_vs_ort"] < 5e-3, f"High ORT error: {ver['max_abs_err_pt_vs_ort']}"
                 print(
-                    f"[PASS] {exp_id}: loss={loss_vec.detach().cpu().numpy().round(3)}, "
+                    f"[PASS] {exp_id} ({scale}): loss={loss_vec.detach().cpu().numpy().round(3)}, "
                     f"params={ver['fused_params_m']:.3f}M, GFLOPs={ver['fused_gflops']:.2f}, "
-                    f"ONNX={ver['output_shape']}, PT-ORT err={ver['max_abs_err_pt_vs_ort']}, DML={ver['dml_ms']}ms"
+                    f"ONNX={ver['output_shape']}, PT-ORT err={ver['max_abs_err_pt_vs_ort']}"
                 )
         else:
-            print(f"[PASS] {exp_id}: AMP fwd+bwd loss={loss_vec.detach().cpu().numpy().round(3)} (finite gradients OK)")
+            print(f"[PASS] {exp_id} ({scale}): AMP fwd+bwd loss={loss_vec.detach().cpu().numpy().round(3)} (finite gradients OK)")
 
-    print("[SMOKE TEST PASSED] All 5 configs, ZSA-Loss, TAL-Calib, RepCSD fold, reload, and static ONNX verified.")
+    print(f"[SMOKE TEST PASSED] All 5 configs (scale={scale}) verified.")
 
 
-def run_single_exp(exp_id: str, scale: str, epochs: int, batch: int, imgsz: int, device: str, workers: int) -> dict:
+def _is_training_finished(save_dir: str, target_epochs: int) -> bool:
+    csv_p = os.path.join(save_dir, "results.csv")
+    if not os.path.exists(csv_p):
+        return False
+    try:
+        with open(csv_p, "r", encoding="utf-8") as f:
+            rows = list(csv.reader(f))
+        if len(rows) < 2:
+            return False
+        last_epoch = int(float(rows[-1][0].strip()))
+        return last_epoch >= target_epochs
+    except Exception:
+        return False
+
+
+def run_single_exp(
+    exp_id: str,
+    scale: str,
+    epochs: int,
+    batch: int,
+    imgsz: int,
+    device: str,
+    workers: int,
+    loss_kwargs: dict,
+) -> dict:
     os.makedirs(EXP_OUT_DIR, exist_ok=True)
     os.makedirs(WEIGHTS_SCRATCH_DIR, exist_ok=True)
     os.makedirs(MODELS_DEPLOY_DIR, exist_ok=True)
     os.makedirs(RUNS_ROOT, exist_ok=True)
+
+    merged_yaml = resolve_dataset_yaml(MERGED_YAML)
+    dut_yaml = resolve_dataset_yaml(DUT_YAML)
 
     spec = EXP_SPECS[exp_id]
     run_name = spec["name_tpl"].format(s=scale)
@@ -454,10 +551,14 @@ def run_single_exp(exp_id: str, scale: str, epochs: int, batch: int, imgsz: int,
         with open(eval_json_path, "r", encoding="utf-8") as f:
             return json.load(f)
 
-    configure_pbc_loss(use_zsa_loss=spec["use_zsa_loss"], use_tal_calib=spec["use_tal_calib"])
+    configure_pbc_loss(
+        use_zsa_loss=spec["use_zsa_loss"],
+        use_tal_calib=spec["use_tal_calib"],
+        **loss_kwargs,
+    )
     print("=" * 78)
-    print(f"[START] {exp_id.upper()} | {run_name} | {spec['desc']}")
-    print(f"        YAML={cfg_path} | ZSA={spec['use_zsa_loss']} | TAL-Calib={spec['use_tal_calib']}")
+    print(f"[START] {exp_id.upper()} ({scale}) | {run_name} | {spec['desc']}")
+    print(f"        YAML={cfg_path} | ZSA={spec['use_zsa_loss']} | TAL-Calib={spec['use_tal_calib']} | {loss_kwargs}")
     print(f"        epochs={epochs} | batch={batch} | imgsz={imgsz} | device={device}")
     print("=" * 78)
 
@@ -468,7 +569,7 @@ def run_single_exp(exp_id: str, scale: str, epochs: int, batch: int, imgsz: int,
     elif not os.path.exists(best_pt) or not _is_training_finished(save_dir, epochs):
         model = YOLO(cfg_path)
         model.train(
-            data=MERGED_YAML,
+            data=merged_yaml,
             epochs=epochs,
             batch=batch,
             imgsz=imgsz,
@@ -492,17 +593,15 @@ def run_single_exp(exp_id: str, scale: str, epochs: int, batch: int, imgsz: int,
         if os.path.exists(src_f):
             shutil.copy2(src_f, os.path.join(exp_artifact_dir, fname))
 
-    # Reload best.pt and run full dual-val + scale-bucketed eval
     best_model = YOLO(best_pt)
-    val_merged = best_model.val(data=MERGED_YAML, imgsz=imgsz, device=device, workers=workers)
-    val_dut = best_model.val(data=DUT_YAML, imgsz=imgsz, device=device, workers=workers)
+    val_merged = best_model.val(data=merged_yaml, imgsz=imgsz, device=device, workers=workers)
+    val_dut = best_model.val(data=dut_yaml, imgsz=imgsz, device=device, workers=workers)
 
     merged_metrics = extract_val_metrics(val_merged)
     dut_metrics = extract_val_metrics(val_dut)
-    dut_buckets = evaluate_scale_buckets(best_model, DUT_YAML, imgsz=imgsz, device=device, conf=0.25)
-    merged_buckets = evaluate_scale_buckets(best_model, MERGED_YAML, imgsz=imgsz, device=device, conf=0.25)
+    dut_buckets = evaluate_scale_buckets(best_model, dut_yaml, imgsz=imgsz, device=device, conf=0.25)
+    merged_buckets = evaluate_scale_buckets(best_model, merged_yaml, imgsz=imgsz, device=device, conf=0.25)
 
-    # Export fused static opset-17 ONNX and verify parity
     export_model = YOLO(best_pt)
     onnx_tmp = export_model.export(format="onnx", imgsz=imgsz, dynamic=False, opset=17, simplify=True)
     shutil.copy2(onnx_tmp, dest_onnx)
@@ -516,6 +615,7 @@ def run_single_exp(exp_id: str, scale: str, epochs: int, batch: int, imgsz: int,
         "epochs": epochs,
         "use_zsa_loss": spec["use_zsa_loss"],
         "use_tal_calib": spec["use_tal_calib"],
+        "loss_kwargs": loss_kwargs,
         "merged_val": merged_metrics,
         "dut_val": dut_metrics,
         "dut_scale_buckets": dut_buckets,
@@ -526,66 +626,70 @@ def run_single_exp(exp_id: str, scale: str, epochs: int, batch: int, imgsz: int,
     }
     with open(eval_json_path, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2, ensure_ascii=False)
-    print(f"[DONE] {run_name} | Merged mAP50={merged_metrics['mAP50']*100:.2f}% / mAP50-95={merged_metrics['mAP50_95']*100:.2f}% "
-          f"| DUT R={dut_metrics['recall']*100:.2f}% / mAP50={dut_metrics['mAP50']*100:.2f}% / mAP50-95={dut_metrics['mAP50_95']*100:.2f}%")
+    print(
+        f"[DONE] {run_name} | Merged mAP50={merged_metrics['mAP50']*100:.2f}% / mAP50-95={merged_metrics['mAP50_95']*100:.2f}% "
+        f"| DUT R={dut_metrics['recall']*100:.2f}% / mAP50={dut_metrics['mAP50']*100:.2f}% / mAP50-95={dut_metrics['mAP50_95']*100:.2f}%"
+    )
     return result
-
-
-def _is_training_finished(save_dir: str, target_epochs: int) -> bool:
-    csv_p = os.path.join(save_dir, "results.csv")
-    if not os.path.exists(csv_p):
-        return False
-    try:
-        with open(csv_p, "r", encoding="utf-8") as f:
-            rows = list(csv.reader(f))
-        if len(rows) < 2:
-            return False
-        last_epoch = int(float(rows[-1][0].strip()))
-        return last_epoch >= target_epochs
-    except Exception:
-        return False
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Scheme A (PBC-YOLO11) 300-epoch ablation pipeline")
     parser.add_argument("--exps", type=str, default="exp4,exp5,exp1,exp2,exp3", help="Comma-separated experiment IDs")
-    parser.add_argument("--scale", type=str, default="n", choices=["n", "s"], help="Model scale (n or s)")
+    parser.add_argument("--scale", type=str, default="n", choices=["n", "s", "both"], help="Model scale (n, s, or both)")
     parser.add_argument("--epochs", type=int, default=300, help="Training epochs (default 300)")
     parser.add_argument("--batch", type=int, default=16, help="Batch size (default 16)")
     parser.add_argument("--imgsz", type=int, default=640, help="Input size (default 640)")
     parser.add_argument("--device", type=str, default="0", help="CUDA device")
     parser.add_argument("--workers", type=int, default=8, help="DataLoader workers")
+    parser.add_argument("--s0", type=float, default=10.0, help="ZSA-Loss scale crossover s0 in px (default 10.0)")
+    parser.add_argument("--kappa", type=float, default=0.8, help="AdaNWD scale factor kappa (default 0.8)")
+    parser.add_argument("--tau", type=float, default=8.0, help="AdaNWD jitter floor tau in px (default 8.0)")
+    parser.add_argument("--lambda-s", type=float, default=0.5, help="Small-object gradient boost lambda_s (default 0.5)")
+    parser.add_argument("--tal-gamma", type=float, default=0.5, help="TAL-Calib AdaNWD blend factor (default 0.5)")
     parser.add_argument("--smoke-test", action="store_true", help="Run GPU AMP + ONNX self-test without full training")
     args = parser.parse_args()
 
+    loss_kwargs = dict(
+        s0=args.s0,
+        kappa=args.kappa,
+        tau=args.tau,
+        lambda_s=args.lambda_s,
+        tal_gamma=args.tal_gamma,
+    )
+    scales = ["n", "s"] if args.scale == "both" else [args.scale]
+
     if args.smoke_test:
-        run_smoke_test(scale=args.scale, device=args.device)
+        for sc in scales:
+            run_smoke_test(scale=sc, device=args.device, loss_kwargs=loss_kwargs)
         return
 
     os.makedirs(EXP_OUT_DIR, exist_ok=True)
-    summary_json = os.path.join(EXP_OUT_DIR, f"ablation_summary_{args.scale}.json")
-    summary_data = {}
-    if os.path.exists(summary_json):
-        with open(summary_json, "r", encoding="utf-8") as f:
-            summary_data = json.load(f)
-
     exp_list = [e.strip() for e in args.exps.split(",") if e.strip()]
-    for exp_id in exp_list:
-        if exp_id not in EXP_SPECS:
-            raise ValueError(f"Unknown exp_id: {exp_id}. Valid: {list(EXP_SPECS.keys())}")
-        res = run_single_exp(
-            exp_id=exp_id,
-            scale=args.scale,
-            epochs=args.epochs,
-            batch=args.batch,
-            imgsz=args.imgsz,
-            device=args.device,
-            workers=args.workers,
-        )
-        summary_data[exp_id] = res
-        with open(summary_json, "w", encoding="utf-8") as f:
-            json.dump(summary_data, f, indent=2, ensure_ascii=False)
-        write_summary_markdown(summary_data, scale=args.scale)
+    for sc in scales:
+        summary_json = os.path.join(EXP_OUT_DIR, f"ablation_summary_{sc}.json")
+        summary_data = {}
+        if os.path.exists(summary_json):
+            with open(summary_json, "r", encoding="utf-8") as f:
+                summary_data = json.load(f)
+
+        for exp_id in exp_list:
+            if exp_id not in EXP_SPECS:
+                raise ValueError(f"Unknown exp_id: {exp_id}. Valid: {list(EXP_SPECS.keys())}")
+            res = run_single_exp(
+                exp_id=exp_id,
+                scale=sc,
+                epochs=args.epochs,
+                batch=args.batch,
+                imgsz=args.imgsz,
+                device=args.device,
+                workers=args.workers,
+                loss_kwargs=loss_kwargs,
+            )
+            summary_data[exp_id] = res
+            with open(summary_json, "w", encoding="utf-8") as f:
+                json.dump(summary_data, f, indent=2, ensure_ascii=False)
+            write_summary_markdown(summary_data, scale=sc)
 
 
 if __name__ == "__main__":
