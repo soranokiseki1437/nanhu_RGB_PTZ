@@ -82,3 +82,6 @@ __pycache__/
 results/lighttrack/**/per_frame.csv
 results/lighttrack/**/amft.csv
 
+# ===== 批量下载的开放获取参考 PDF（本地保留供 Zotero 导入，不入库防膨胀） =====
+reference/papers/06_第1章补充文献_OA/*.pdf
+
