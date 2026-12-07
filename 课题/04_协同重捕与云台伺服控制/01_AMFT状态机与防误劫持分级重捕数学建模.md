@@ -12,7 +12,7 @@
 
 在资源受限的边缘计算平台（RK3588）上，若每帧均执行全图目标检测（$640\times 640$），不仅显著挤占 NPU 总线带宽与功耗预算，且缺乏实例级身份关联能力，难以在多干扰物背景下维持同一目标的连续视轴锁定；而若仅依赖局部单目标跟踪器，一旦无人机遭遇建筑物/树冠遮挡或快速机动飞出局部搜索窗口，跟踪器将丧失视觉先验而永久漂移。
 
-为此，本文采用“**局部单目标跟踪为主、全局目标检测按需单次唤醒**”的前后端接力协同范式：
+为此，本文参考“跟踪为主、按需触发检测（tracking-led, detection-on-demand）”协同调度思想 `[Ref-AMFT]`，采用“**局部单目标跟踪为主、全局目标检测按需单次唤醒**”的前后端接力协同范式：
 1. **常态跟踪阶段**：单目标跟踪器以高频帧率独占运行，全图目标检测模块保持 0 FPS 休眠，零算力占用；
 2. **可靠度在线监控**：每帧跟踪输出经自适应多特征融合（AMFT）可靠度评估器与不可变初始外观锚点双重核验；
 3. **失锁事件驱动重捕**：仅当连续异常确认失锁时，按需唤醒全局目标检测器执行候选定位，并经多级防误劫持门控与双帧空间一致性确认后重置跟踪位置与尺度；
@@ -41,7 +41,7 @@ stateDiagram-v2
 
 ## 4.2 基于 AMFT 的三维跟踪可靠度自适应评估模型
 
-为解决单一响应峰值指标在低对比度云层、突发抖动与背景杂波下易失效的问题，构建融合**响应置信度 $S_{\text{conf}}$、运动连续性 $S_{\text{mot}}$、背景可区分度 $S_{\text{bg}}$** 的三维评估模型，并结合滑动窗口统计特性自适应调整判定门限。
+为解决单一响应峰值指标在低对比度云层、突发抖动与背景杂波下易失效的问题，借鉴自适应多特征融合重检测触发机制 `[Ref-AMFT]` 并结合长焦对空遮挡诱发的“信息真空区（Information Void）”退化机理 `[Ref-GroundToAirReview]`，构建融合**响应置信度 $S_{\text{conf}}$、运动连续性 $S_{\text{mot}}$、背景可区分度 $S_{\text{bg}}$** 的三维评估模型，并结合滑动窗口统计特性自适应调整判定门限。
 
 ### 4.2.1 三维可靠度特征建模
 
@@ -81,7 +81,7 @@ $$\text{Reliable}(t) = \big(R_t \ge \tau_t\big) \land \big(c_{\text{ker}}(t) \ge
 
 ## 4.3 不可变外观锚点与防误劫持分级重捕机制
 
-在长焦对空反无人机任务中，重捕阶段面临两类典型失效模式：① 目标失锁后，全图检测器可能对屋檐反光、飞鸟或高对比度背景结构输出高置信度框，引发**有效帧劫持（Hijack）**并永久污染跟踪模板；② 目标飞出视野的纯背景帧（Absent Frames）中出现瞬态单帧误检，导致系统**空视野误锁（Absent FP）**。为此，设计“不可变首帧外观锚点 + 两级几何门控 + 高置信软核校验 + 双帧空间一致性确认”的分级重捕机制。
+在长焦对空反无人机任务中，重捕阶段面临两类典型失效模式：① 目标失锁后，全图检测器可能对屋檐反光、飞鸟或高对比度背景结构输出高置信度框，引发**有效帧劫持（Hijack）**并永久污染跟踪模板（相关抗干扰与候选校验思想参见 `[Ref-KeepTrack]`、`[Ref-MDTC]`）；② 目标飞出视野的纯背景帧（Absent Frames）中出现瞬态单帧误检，导致系统**空视野误锁（Absent FP）**。为此，设计“不可变首帧外观锚点 + 两级几何门控 + 高置信软核校验 + 双帧空间一致性确认”的分级重捕机制。
 
 ### 4.3.1 不可变初始目标外观锚点（TargetAnchor）
 
@@ -132,7 +132,7 @@ $$\text{Reliable}(t) = \big(R_t \ge \tau_t\big) \land \big(c_{\text{ker}}(t) \ge
 
 ### 4.5.1 零先验冷启动重捕策略消融实验
 
-在 `DUT Anti-UAV` 7 组典型长焦跟踪序列（采样 925 帧含目标有效帧 + 64 帧目标出视野缺失帧，零位置先验、仅持第 0 帧不可变外观锚点，评测程序 [tools/bench_exp.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/tools/bench_exp.cpp)）上，对重捕门控策略执行逐项消融对比：
+在 `DUT Anti-UAV` `[Ref-DUT-AntiUAV]` 7 组典型长焦跟踪序列（采样 925 帧含目标有效帧 + 64 帧目标出视野缺失帧，零位置先验、仅持第 0 帧不可变外观锚点，评测程序 [tools/bench_exp.cpp](file:///d:/PyProjects/RGB_PTZ_Integrated/tools/bench_exp.cpp)）上，对重捕门控策略执行逐项消融对比：
 
 | 检测模型与重捕策略组合 | 重捕 AUC (%) | 重捕 DP@20 (%) | 漏检率 Miss (%) | 有效帧劫持 Hijack (%) | 命中平均误差 CLE (px) | 缺失帧误报 Absent FP (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -164,3 +164,15 @@ $$\text{Reliable}(t) = \big(R_t \ge \tau_t\big) \land \big(c_{\text{ker}}(t) \ge
 > * 图 4-1：检测-跟踪协同四态状态机转移框图（基于上文 Mermaid 绘制矢量图）；
 > * 图 4-2：AMFT 三维可靠度得分（$S_{\text{conf}}, S_{\text{mot}}, S_{\text{bg}}$）、综合得分 $R_t$ 与动态门限 $\tau_t$ 随突发遮挡演变的时序曲线图；
 > * 表 4-x：待第 2 章改进 YOLO11 与第 3 章改进 SOT 模型定型后，在全量 20 序列上补充“纯局部跟踪 vs 接入 AMFT 协同重捕”的完整 9 维 OPE 对照表（AUC / DP@20 / CLE / Lost Rate / 全局检测调用率）。
+
+---
+
+## 本节引用文献速查表（正文标注对照）
+
+| 标注代号 | 论文题目 | 出处 / 年份 / DOI | 对应正文内容 | 本地归档路径 |
+| :--- | :--- | :--- | :--- | :--- |
+| `[Ref-AMFT]` | *Adaptive Multi-Feature Fusion-Based UAV Detection and Tracking Collaboration Framework Trigger Mechanism* | IEEE IMCEC 2025/2026 (`10.1109/IMCEC66174.2025.11331589`) | 4.1 协同唤醒范式、4.2 三维可靠度评估与动态门限 | [AMFT_IMCEC2025.pdf](file:///d:/PyProjects/RGB_PTZ_Integrated/reference/papers/05_光电云台机电伺服与协同闭环_PTZ_Servo_AMFT/AMFT_IMCEC2025.pdf) |
+| `[Ref-GroundToAirReview]` | *Recent Research Progress on Ground-to-Air Vision-Based Anti-UAV Detection and Tracking Methodologies: A Review* | MDPI *Drones*, 2025, 9(1), 58 (`10.3390/drones9010058`) | 4.2 遮挡“信息真空区”退化机理 | [GroundToAir_Review_Drones2025.pdf](file:///d:/PyProjects/RGB_PTZ_Integrated/reference/papers/01_综述与数据基准_Surveys_Benchmarks/GroundToAir_Review_Drones2025.pdf) |
+| `[Ref-MDTC]` | *Anti-UAV Target Tracking with Motion Association Integration* | MDPI *Electronics*, 2026, 15(4), 839 (`10.3390/electronics15040839`) | 4.3 遮挡后运动关联与阈值重锁校验思路 | 详见 [04_课题核心参考文献与技术规划参考.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/01_文献综述与数据集/04_课题核心参考文献与技术规划参考.md) |
+| `[Ref-KeepTrack]` | *Learning Target Candidate Association to Keep Track of What Not to Track (KeepTrack)* | ICCV 2021 (`arXiv:2103.16556`) | 4.3 候选干扰物解耦与抗劫持校验思路 | [KeepTrack_ICCV2021.pdf](file:///d:/PyProjects/RGB_PTZ_Integrated/reference/papers/03_轻量结构与重参数化SOT_Lightweight_Rep/KeepTrack_ICCV2021.pdf) |
+| `[Ref-DUT-AntiUAV]` | *Vision-Based Anti-UAV Detection and Tracking* | IEEE *T-ITS*, 2022 (`10.1109/TITS.2022.3181559`) | 4.5.1–4.5.2 冷重捕与 `video01` 测试基准 | [DUT_AntiUAV_TITS2022.pdf](file:///d:/PyProjects/RGB_PTZ_Integrated/reference/papers/01_综述与数据基准_Surveys_Benchmarks/DUT_AntiUAV_TITS2022.pdf) |
