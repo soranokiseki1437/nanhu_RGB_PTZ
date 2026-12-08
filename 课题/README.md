@@ -9,7 +9,7 @@
 | 目录 / 文件 | 对应论文章节 | 内容定位与现状 |
 | :--- | :---: | :--- |
 | [00_硕士学位论文总纲与章节规划.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/00_硕士学位论文总纲与章节规划.md) | **全论文总纲** | 六章三级目录、核心问题主线、实验平台口径（RTX 4080 SUPER 离线训练评测 + RK3588 端侧实机）与进度对账表 |
-| [01_文献综述与数据集/](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/01_文献综述与数据集) | **第 1 章 绪论** | [第 1 章绪论与文献综述 Word 稿](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/01_文献综述与数据集/第1章_绪论与文献综述.docx)（精选 64 篇 GB/T 7714 实引）、Markdown 底稿、反无人机数据集综述与检测/跟踪专项调研 |
+| [01_文献综述与数据集/](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/01_文献综述与数据集) | **第 1 章 绪论** | [第 1 章绪论与文献综述 Word 稿](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/01_文献综述与数据集/第1章_绪论与文献综述.docx)（精选 61 篇 GB/T 7714 实引）、Markdown 底稿、精读指南、年份统计与检测/跟踪专项调研 |
 | [02_目标检测研究/](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/02_目标检测研究) | **第 2 章 目标检测** | `Anti-UAV-Merged` 融合数据集、`YOLO11n/11s` 300 轮基线重训数据/图表（`figures/`、`raw_data/`）与后续改进占位 |
 | [03_单目标跟踪研究/](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/03_单目标跟踪研究) | **第 3 章 单目标跟踪** | 四梯队 14 款开源基线在 DUT Anti-UAV 20 序列上的全量 OPE 实测基准、基线瓶颈分析与后续实验占位 |
 | [04_协同重捕与云台伺服控制/](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/04_协同重捕与云台伺服控制) | **第 4 章 协同与控制** | AMFT 三维可靠度评估状态机、不可变锚点分级防误劫持重捕、30 倍变焦双触发校准、KF 前馈与 PID 伺服控制数学建模 |
