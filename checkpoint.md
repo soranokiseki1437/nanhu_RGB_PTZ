@@ -36,12 +36,12 @@ flowchart LR
 
 ---
 
-## 二、当前项目状态快照（2026-12-07 最新）
+## 二、当前项目状态快照（2026-12-21 最新）
 
 | 维度 | 当前状态 | 详细说明 |
 | :--- | :---: | :--- |
 | **感知算法体系定位** | 🟢 **目标检测：深度学习 (YOLO 交付 `Anti-UAV-Merged` 静态 ONNX + COCO 基线)；目标跟踪：双内核 (DSST 滤波闭环 + 即插即用 LightTrack 系列 ONNX)；协同大脑：AMFT 状态机 + 锚点与软门控重捕** | 1. 目标检测：`Anti-UAV-Merged` 300 轮重训 `yolo11n_merged_scratch.onnx` (93.27%)、`yolo11s_merged_scratch.onnx` (94.68%) 已交付并同步至上位机；<br>2. 协同大脑：AMFT 三维评估状态机（方案 02）与不可变初始目标外观锚点守护机制已闭环，`ObjectTracker` 完成 `areaRatio [0.03, 16.0]` 与高置信强直方图 `SoftKernelOnHighConf` 优化；<br>3. 控制与状态机强化：变焦双触发尺度校准、分级防误劫持重捕与伺服软启动（方案 04）代码已实施落地；<br>4. 深度跟踪基线：LightTrack 原版及 CASIA-Anti-UAV300 微调版 `lighttrack_casia_ft_ep27` 纯静态 ONNX 与即插即用 SOT 模型包动态扫描选型已接入主工程；<br>5. 后续演进：推进外场整机实机闭环验证、RK3588 板端联合评测与硕士课题重训消融实验（方案 07）。 |
-| **最新进展** | 🟢 **完成 YOLOv11 可见光反无人机原生架构诊断、2024–2026 文献查重矩阵与三套改进方案设计** | 1. 在 `课题/yolov11改进研究工作区/` 完成 Ultralytics 8.4.184 原生拓扑与 `TaskAlignedAssigner`/`v8DetectionLoss` 剖析，实测 `DUT Anti-UAV Val`（29.4% `<8px`、61.0% `<12px`、跨度 `4.94~117.26 px`）四大瓶颈；<br>2. 完成 2024–2026 文献查重避坑矩阵与 RK3588 NPU/C++ 静态接口红线核定；<br>3. 完成 `PBC-YOLO11`（`SGPFusion` + `C3k2-DPBC` + `ZSA-Loss` + `TAL-Calib` + `P5-Slim`）、`LitePKI-BiFPN-YOLO11`、`SubP2-Slim + Inner-SDIoU` 三套方案设计及 PyTorch 参数量/GFLOPs/`RepCSDConv` 折叠误差核验（`3.34e-6`），待选型后启动 300 轮消融训练。 |
+| **最新进展** | 🟢 **完成硕士学位论文开题报告全流程本地精修、10 图绘制、官方 Word 模板合稿排版与 36 页渲染视觉质检** | 1. 在 `课题/开题/` 搭建规范工作区并拉取云端 7 份正式交接文档至 `00_云端交接原始稿/`；<br>2. 对照本地 Zotero 全文缓存、`reference/papers/` PDF 与 CrossRef/OpenAlex 官方摘要逐篇核读精修“一、立论依据”和“二、文献综述”，产出 71 篇 GB/T 7714 参考文献（正文 `[1]～[71]` 顺序严格一致，近 5 年占比 56.3%）；<br>3. 绘制图 1～图 7 矢量图并由本地实测数据生成图 8～图 10（450 DPI 中文高清版）；<br>4. 基于官方模板（2023 年 6 月版）合稿生成 `开题报告_最新合稿.docx` 与 `开题报告_渲染校对.pdf`（含 9 组原生 OMML 公式、3 张三线表、10 张配图、71 条参考文献），修复 `.doc` 转 `.docx` 外框左偏（`w:tblInd="108 dxa"`）与分页标记问题并固化至 `AGENTS.md` 第六章。 |
 | **编译状态** | 🟢 **通过（0 错误）** | Release 构建已通过（`build/release/` 与 `build/app_build/release/` 同步刷新），主工程、`test_amft`、`test_sot_tracker` 基于 Qt 6.12.0 / C++17 / MinGW 13.1 64-bit 完好编译链接 |
 | **GPU 推理基准** | 🟢 **DirectML 硬件加速：YOLO11n_Merged 2.96ms / YOLO11s_Merged 4.73ms；LightTrack 纯前向 1.83ms (0.58 GFLOPs)** | NVIDIA RTX 5070 Laptop GPU：满足 <=5ms 机电伺服硬实时要求；`test_detector` 与 `test_amft` 离线验证通过，待整机实机闭环验证 |
 | **传统算法与伺服** | 🟢 **Step 1~6 完备** | DsstCore 传统相关滤波算法、AMFT 三维可靠度评估（5/5 PASS 100% 通过）、变焦动态纠偏与云台负反馈伺服闭环稳定运行 |
@@ -239,18 +239,14 @@ flowchart LR
 
 ## 七、最近检查点记录（Latest Checkpoint Log）
 
-> **归档指引**：历史检查点（#01 ~ #84）已分流至独立小文件 [checkpoints/archive/checkpoint_archive_01_30.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_01_30.md) 至 [checkpoints/archive/checkpoint_archive_84.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_84.md)。本文件遵循轻量原则仅保留当前最新检查点，全量历史演进由 Git 提交记录客观承载。
+> **归档指引**：历史检查点（#01 ~ #85）已分流至独立小文件 [checkpoints/archive/checkpoint_archive_01_30.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_01_30.md) 至 [checkpoints/archive/checkpoint_archive_85.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_85.md)。本文件遵循轻量原则仅保留当前最新检查点，全量历史演进由 Git 提交记录客观承载。
 
-### Checkpoint 2026-12-07 #85
-- **记录人**：Antigravity (Gemini 4 Carbon High)
-- **类型**：YOLOv11 可见光反无人机网络模块与损失函数改进研究构思与工作区建档
+### Checkpoint 2026-12-21 #86
+- **记录人**：Antigravity
+- **类型**：硕士学位论文开题报告本地精修、10 图绘制与官方 Word 模板合稿交付
 - **核心内容**：
-  1. **原生架构剖析与数据集定量诊断（[01_YOLO11原生架构剖析与数据集瓶颈诊断.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/yolov11改进研究工作区/01_YOLO11原生架构剖析与数据集瓶颈诊断.md)）**：
-     - 解析 Ultralytics `8.4.184` (`yolo11.yaml`) 拓扑与 `TaskAlignedAssigner` / `v8DetectionLoss` 源码分配-损失耦合链路；
-     - 实测 `640×640` 输入尺度分布：`DUT Val` 中 `<8 px` 占 29.4%、`<12 px` 占 61.0%，分位数 `4.94~117.26 px`，定量归因浅层 `P2/4` 断路、全局均值池化稀释、深层 `P5/32` 算力倒挂与变焦跨尺度 `TAL/CIoU` 双重失配。
-  2. **文献查重与工程避坑矩阵（[02_2024至2026反无人机与小目标YOLO11文献查重与避坑矩阵.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/yolov11改进研究工作区/02_2024至2026反无人机与小目标YOLO11文献查重与避坑矩阵.md)）**：
-     - 核查 `ADT-YOLO`、`YOLOv11-drone`、`Ghost-YOLOv11n`、`WTA-YOLO`、`UAV-DETR` 及硕士论文高频 `P2+SPDConv+NWD/WIoU` 套路，划定学术查重红线、RK3588 NPU 算子直通红线与论文第 2/3 章隔离边界。
-  3. **三套改进方案设计与 PyTorch 实测核验（[03_改进方案构思与数学建模及消融实验设计.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/yolov11改进研究工作区/03_改进方案构思与数学建模及消融实验设计.md)）**：
-     - 主推方案 A **`PBC-YOLO11`**：`SGPFusion`（确定性 `S2DDown` + 语义抗杂波门控，保持 `(1, 5, 8400)` 输出）+ `C3k2-DPBC`（5 分支 `RepCSDConv` 折叠单路 `3×3` 最大误差 `3.34e-6` + `PBCGate` 峰背差门控）+ `ZSA-Loss & TAL-Calib` + 可选 `P5-Slim`（`n-Slim`: 2.034M / 6.52 GFLOPs；`s-Slim`: 5.466M / 20.50 GFLOPs）；
-     - 备选方案 B **`LitePKI-BiFPN-YOLO11`** 与极简保底方案 C **`SubP2-Slim + Inner-SDIoU`**，配套 6 组 300 轮全量消融矩阵与工作区索引 [README.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/yolov11改进研究工作区/README.md)。
-- **下一步**：用户审阅选定改进方案后，于 `scripts/` 实现自定义模块并执行 300 轮全量消融训练与双验证集/C++ 冷重捕评测。
+  1. **开题工作区建档与云端交接拉取**：在 [课题/开题/](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/开题) 建立 `00_云端交接原始稿/`、`01_正文精修稿/`、`02_图表与绘图源码/`、`03_合稿构建与交付/` 与索引 [README.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/开题/README.md)，完整拉取 Google Drive 7 份正式交接文件。
+  2. **文献全文/摘要核验与一二节精修**：逐篇核读本地 Zotero 全文缓存、PDF 与官方摘要，精修 [01_立论依据与文献综述_精修.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/开题/01_正文精修稿/01_立论依据与文献综述_精修.md) 与 [04_主要参考文献_GBT7714.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/开题/01_正文精修稿/04_主要参考文献_GBT7714.md)（71 篇实引，正文 `[1]～[71]` 严格顺序对齐，近 5 年占比 56.3%，近 3 年占比 40.8%）。
+  3. **可复现 10 图制作**：编写绘图脚本生成图 1～图 7 矢量图（`.svg` + 450 DPI `.png`）及图 8～图 10 实测数据图（其中图 8 按 YOLO letterbox 严格内点计算复现 `<6 px` 65.1%、`<8 px` 47.1%；图 9 基于 14 款跟踪器 DUT 20 序列评测；图 10 读取 `amft.csv` 实测曲线）。
+  4. **官方模板合稿与视觉质检**：编写 [build_proposal_docx.py](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/开题/03_合稿构建与交付/build_proposal_docx.py) 产出 [开题报告_最新合稿.docx](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/开题/03_合稿构建与交付/开题报告_最新合稿.docx)（9 组原生 OMML 公式、3 张标准三线表、10 张配图、71 条参考文献）与 [开题报告_渲染校对.pdf](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/开题/03_合稿构建与交付/开题报告_渲染校对.pdf)（36 页）；修复 `.doc` 转 `.docx` 外框左偏（锁定 `w:tblInd="108 dxa"` / `5.4 pt`）与普通段落分页标记问题，并将相关排版铁律固化至 [AGENTS.md](file:///d:/PyProjects/RGB_PTZ_Integrated/AGENTS.md) 第六章。
+- **下一步**：由用户补填封面学号/导师/职称/日期及脱敏课题来源后提交评审；继续推进 `BiSGP-YOLO11s`、`Rep-LightTrack` 后续训练与 RK3588 板端移植。
