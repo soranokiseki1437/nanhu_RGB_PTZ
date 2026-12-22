@@ -13,7 +13,7 @@
 | **视频采集与解码** | `DecodeThread` / FFmpeg 8.1 / Univision SDK | • 1080P ($1920 \times 1080$) 30/60 FPS 满帧硬解码<br>• 线程安全无锁队列与双缓冲，端到端延迟 $< 15\text{ ms}$ |
 | **深度学习感知底座** | [OnnxDetector](file:///d:/PyProjects/RGB_PTZ_Integrated/onnxdetector.h) + DirectML GPU 加速 | • 微软官方 ONNX Runtime C-API + DirectML 硬件加速<br>• RTX 5070 纯推理 **$3.06\text{ ms}$ (154 FPS)**，相比 CPU 加速比 **19.8x** |
 | **纯 C++ 独立后处理** | [YoloPostProcessor](file:///d:/PyProjects/RGB_PTZ_Integrated/yolopostprocessor.h) | • 动态锚点自适应逆映射 + 纯 C++ 高速 NMS，耗时 $< 0.8\text{ ms}$<br>• 无动态依赖，无缝兼容量化移植 |
-| **AMFT 协同状态机** | [AMFTEvaluator](file:///d:/PyProjects/RGB_PTZ_Integrated/amftevaluator.h) (2025 IEEE 顶会论文) | • 三维可靠度评估（$S_{conf}$ 峰旁比 + $S_{mot}$ 运动连续性 + $S_{bg}$ HSV 颜色可区分度）<br>• 滑动窗口动态自适应阈值 $\tau_t$<br>• 全局大模型 0 FPS 冷态待机，异常时单次事件驱动唤醒 |
+| **AMFT 协同状态机** | [AMFTEvaluator](file:///d:/PyProjects/RGB_PTZ_Integrated/amftevaluator.h) (AMFT 2025) | • 三维可靠度评估（$S_{conf}$ 峰旁比 + $S_{mot}$ 运动连续性 + $S_{bg}$ HSV 颜色可区分度）<br>• 滑动窗口动态自适应阈值 $\tau_t$<br>• 全局大模型 0 FPS 冷态待机，异常时单次事件驱动唤醒 |
 | **高频局部跟踪内核** | [DsstCore](file:///d:/PyProjects/RGB_PTZ_Integrated/dsstcore.h) (方案 02) / `ISotTracker` (方案 04) | • 30/60 FPS 满帧率极速刷新，单帧耗时 $< 2.0\text{ ms}$<br>• 进阶规划原生 3 通道 RGB 深度轻量 SOT（LightTrack / RepSOT） |
 | **视轴伺服闭环控制** | [TrackingController](file:///d:/PyProjects/RGB_PTZ_Integrated/trackingcontroller.h) + [PTZController](file:///d:/PyProjects/RGB_PTZ_Integrated/ptzcontroller.h) | • 卡尔曼滤波（KF）多步速度前馈 + 抗饱和积分分离 PID<br>• Pelco-D 9600bps 连续死锁，输出脱靶量误差 RMSE $\le 2.2\text{ px}$ |
 
@@ -123,7 +123,7 @@ RGB_PTZ_Integrated/
 | **04** | [光电云台变焦尺度自适应与目标重捕恢复实操方案](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/archive/04_光电云台变焦尺度自适应与目标重捕恢复实操方案.md) | 🟢 **已实施闭环（已归档）** | 变焦双触发校准、OCCLUDED/LOST分级重捕、长宽比滤波与伺服软启动代码落地 |
 | **05** | [基于LightTrack原版轻量深度跟踪基准模型交付与工程链路跑通方案](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/05_轻量单目标跟踪基准模型交付与工程链路跑通方案.md) | 🟡 **进行中 (代码接入就绪，待验证)** | 纯静态双输入 ONNX 导出，C++ ISotTracker/OnnxSotTracker 双内核分派接入主工程 |
 | **06** | [光电跟踪系统RK3588边缘端量化与工程移植实操方案](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/06_光电跟踪系统RK3588边缘端量化与工程移植实操方案.md) | ⚪ **工程落地规划 (Planned)** | INT8 RKNN 模型量化、NPU 三核亲和性调度与 ARM64 闭环 |
-| **07** | [后续创新规划（硕士课题算法深度创新与论文消融总控方案）](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/07_后续创新规划.md) | ⚪ **规划储备 (尚未实现)** | 自研 Rep-LightBackbone 结构重参数化、MFFN 细节融合、DAC-Head 动态头与论文消融 |
+| **07** | [后续创新规划（轻量跟踪架构深度创新与多基准消融总控方案）](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/07_后续创新规划.md) | ⚪ **规划储备 (尚未实现)** | 自研 Rep-LightBackbone 结构重参数化、MFFN 细节融合、DAC-Head 动态头与多基准消融 |
 
 ---
 

@@ -1,3 +1,0 @@
-模型ID,训练数据源,训练模式,轮数,Merged_P(%),Merged_R(%),Merged_mAP50(%),Merged_mAP50_95(%),DUT_P(%),DUT_R(%),DUT_mAP50(%),DUT_mAP50_95(%),冷重捕RawBase_AUC(%),冷重捕Area03_SoftLT_AUC(%),冷重捕Area03_SoftLT_DP20(%),冷重捕Hijack(%),冷重捕HitCLE(px),冷重捕Lag1_AbsentFP,权重文件(.pt),静态部署ONNX
-yolo11n_merged_scratch,Anti-UAV-Merged,scratch,300,96.89,89.67,93.27,60.40,94.95,81.34,87.02,53.91,53.35,68.38,83.24,0.00,4.6,3/64(4.7%),weights/scratch/yolo11n_merged_scratch.pt,models/yolo11n_merged_scratch.onnx
-yolo11s_merged_scratch,Anti-UAV-Merged,scratch,300,97.15,91.94,94.68,62.27,95.38,85.85,90.19,57.38,56.96,69.75,85.41,0.11,4.9,3/64(4.7%),weights/scratch/yolo11s_merged_scratch.pt,models/yolo11s_merged_scratch.onnx

@@ -78,10 +78,5 @@ __pycache__/
 results/lighttrack/**/per_frame.csv
 results/lighttrack/**/amft.csv
 
-# ===== 开题他人参考材料与重复底模中间文件（仅本地留存，不入库） =====
-课题/开题/开题报告参考/师兄开题材料/
-课题/开题/03_合稿构建与交付/国防科技大学研究生学位论文开题报告模板_原始备份.doc
-课题/开题/03_合稿构建与交付/template_clean.docx
-
 
 
