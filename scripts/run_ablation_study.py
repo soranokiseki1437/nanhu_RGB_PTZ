@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 反无人机光电云台系统 YOLO 多模型 (v8 与 v11) 2x2 性能消融评估与选型论证
-学术规范：严格保存每张图像的原始推断数据、Ground Truth、IoU 与时延打点
-输出目标目录：D:/PyProjects/RGB_PTZ_Integrated/课题/消融实验_YOLO多模型性能评估
+评测规范：严格保存每张图像的原始推断数据、Ground Truth、IoU 与时延打点
+输出目标目录：D:/PyProjects/RGB_PTZ_Integrated/results/yolo_ablation
 """
 import os
 import time
@@ -21,7 +21,7 @@ DATASET_VAL_IMG = os.path.join(BASE_DIR, r"datasets\Anti-UAV\detection\val\img")
 DATASET_VAL_XML = os.path.join(BASE_DIR, r"datasets\Anti-UAV\detection\val\xml")
 MODELS_DIR = os.path.join(BASE_DIR, "models")
 
-OUTPUT_ROOT = os.path.join(BASE_DIR, r"课题\消融实验_YOLO多模型性能评估")
+OUTPUT_ROOT = os.path.join(BASE_DIR, r"results\yolo_ablation")
 RAW_DATA_DIR = os.path.join(OUTPUT_ROOT, "raw_data")
 TABLES_DIR = os.path.join(OUTPUT_ROOT, "tables")
 FIGURES_DIR = os.path.join(OUTPUT_ROOT, "figures")
@@ -416,7 +416,7 @@ def evaluate_model(cfg, dataset, conf_thresh=0.20, nms_thresh=0.45):
 # ----------------- 主执行流程 -----------------
 def main():
     print("=" * 70)
-    print("★ 开始执行 YOLO 多模型 (v8 与 v11) 2x2 消融实验学术评测...")
+    print("★ 开始执行 YOLO 多模型 (v8 与 v11) 2x2 消融实验基准评测...")
     print(f"★ 评测数据集: Anti-UAV 验证集 (2,600 张原生高清图像，2,621 个空域无人机标注)")
     print(f"★ 结果保存至: {OUTPUT_ROOT}")
     print("=" * 70)
@@ -440,27 +440,27 @@ def main():
             writer.writerow(s)
     print(f"\n[+] 2x2 消融对比汇总表已输出: {csv_path}")
 
-    # 2. 生成 LaTeX 表格代码 (供论文直接使用)
+    # 2. 生成 LaTeX 表格代码
     latex_code = generate_latex_table(summaries)
     latex_path = os.path.join(TABLES_DIR, "ablation_table_latex.tex")
     with open(latex_path, "w", encoding="utf-8") as f:
         f.write(latex_code)
-    print(f"[+] 硕士论文专用 LaTeX 表格已生成: {latex_path}")
+    print(f"[+] LaTeX 对比表格已生成: {latex_path}")
 
-    # 3. 生成高清科研对比图表
+    # 3. 生成高清对比图表
     generate_figures(summaries, curves)
 
-    # 4. 生成硕士论文专用选型论证分析报告
-    generate_thesis_report(summaries)
+    # 4. 生成选型论证分析报告
+    generate_eval_report(summaries)
 
     print("\n" + "=" * 70)
-    print("★ 2x2 消融实验全流程圆满完成！所有原始数据与论文材料均已完整归档至:")
+    print("★ 2x2 消融实验全流程完成！所有原始数据与评测报告已归档至:")
     print(f"   {OUTPUT_ROOT}")
     print("=" * 70)
 
 def generate_latex_table(summaries):
     tex = r"""% ==============================================================
-% 硕士学位论文 2x2 消融实验表 (YOLO 代际演进 vs 模型尺度)
+% YOLO 2x2 消融实验表 (代际演进 vs 模型尺度)
 % ==============================================================
 \begin{table*}[htbp]
 \centering
@@ -541,7 +541,7 @@ def generate_figures(summaries, curves):
     plt.close()
     print(f"[+] 尺度消融柱状图已生成: {scale_fig_path}")
 
-def generate_thesis_report(summaries):
+def generate_eval_report(summaries):
     report_path = os.path.join(OUTPUT_ROOT, "YOLO多模型(v8与v11)在反无人机空域工况下的2x2消融对比与选型论证报告.md")
     
     # 查找最优
@@ -560,21 +560,21 @@ def generate_thesis_report(summaries):
 
     report_content = f"""# YOLO 多模型 (v8 与 v11) 在反无人机空域工况下的 2×2 消融对比与选型论证报告
 
-> **课题归属**：面向可见光光电云台的反无人机单目标自主跟踪系统研究  
-> **报告性质**：硕士毕业论文核心实验与模型选型数理支撑章节（第 2 章与第 3 章选型依据）  
-> **实测基准数据集**：[Anti-UAV 权威开源基准数据集 (验证集)](file:///d:/PyProjects/RGB_PTZ_Integrated/datasets/Anti-UAV)（2,600 张原生高清图像，2,621 个空域飞行无人机标注，极小目标占比 53.5%）  
+> **归属工程**：RGB_PTZ_Integrated（光电云台反无人机检测与跟踪系统）  
+> **报告性质**：检测模型 2×2 消融实验与选型评测报告  
+> **实测基准数据集**：[Anti-UAV 开源基准数据集 (验证集)](file:///d:/PyProjects/RGB_PTZ_Integrated/datasets/Anti-UAV)（2,600 张原生高清图像，2,621 个空域飞行无人机标注，小目标占比 53.5%）  
 > **实测硬件平台**：NVIDIA GeForce RTX 5070 Laptop GPU (8GB GDDR6 / DirectML 硬件加速底座) + AMD/Intel 移动高性能处理器  
-> **数据落盘目录**：`D:\\PyProjects\\RGB_PTZ_Integrated\\课题\\消融实验_YOLO多模型性能评估\\`
+> **数据落盘目录**：`D:\\PyProjects\\RGB_PTZ_Integrated\\results\\yolo_ablation\\`
 
 ---
 
-## 一、 研究动机与 2×2 消融实验设计原则
+## 一、 实验动机与 2×2 消融实验设计原则
 
-在反无人机（Anti-UAV）光电跟踪转台系统的研发中，前端目标检测网络承担着**全图搜索、目标初定位以及跟踪失锁后的单次重捕**重任。然而，空域监控场景对视觉检测器提出了极度苛刻的双重挑战：
-1. **目标极度弱小与复杂背景干扰**：根据本课题对 Anti-UAV 验证集（2,621 个无人机标注目标）的统计分析，像素面积小于 $32 \\times 32$（即 $< 1024\\text{{ px}}^2$）的极弱小无人机占比高达 **53.5%**，且常伴随刺眼高光云层、地平线山林杂波的严重干扰；
-2. **机电伺服闭环的高实时性硬约束**：光电云台执行器（步进电机/减速机构）要求视觉反馈的端到端时延必须严格控制在 **$15\\text{{ ms}}$ 以内**（对应帧率 $\\ge 60\\text{{ FPS}}$），以保证云台负反馈伺服不发生高频振荡或超调。
+在反无人机（Anti-UAV）光电跟踪转台系统的研发中，前端目标检测网络承担着**全图搜索、目标初定位以及跟踪失锁后的单次重捕**任务。然而，空域监控场景对视觉检测器提出了苛刻的双重挑战：
+1. **目标弱小与复杂背景干扰**：对 Anti-UAV 验证集（2,621 个无人机标注目标）的统计分析表明，像素面积小于 $32 \\times 32$（即 $< 1024\\text{{ px}}^2$）的小目标无人机占比达 **53.5%**，且常伴随高光云层、地平线山林杂波干扰；
+2. **机电伺服闭环的高实时性约束**：光电云台执行器要求视觉反馈的端到端时延控制在 **$15\\text{{ ms}}$ 以内**（对应帧率 $\\ge 60\\text{{ FPS}}$），以保证云台负反馈伺服不发生高频振荡或超调。
 
-为了以严谨的学术逻辑回答**“为什么选择该模型作为光电云台系统的检测端大脑”**，本课题设立了严格遵循控制变量法的 **$2 \\times 2$ 析因消融实验设计（Factorial Ablation Design）**：
+为了量化评估**“选择哪款模型作为光电云台系统的检测端骨干”**，本实验设立了遵循控制变量法的 **$2 \\times 2$ 析因消融实验设计（Factorial Ablation Design）**：
 * **自变量维度一（代际架构演进）**：YOLOv8（基于经典 C2f 卷积模块） vs YOLO11（基于 C3k2 算子融合与 C2PSA 空间注意力机制）；
 * **自变量维度二（模型参数尺度）**：Nano 级（极轻量参数，移动端导向） vs Small 级（均衡高精参数，工业落地导向）。
 
@@ -592,22 +592,22 @@ def generate_thesis_report(summaries):
 
 ---
 
-## 二、 2×2 消融实验评测大表（硕士论文标准成果表）
+## 二、 2×2 消融实验评测大表
 
 实验全量推断了 Anti-UAV 验证集 **2,600 张连续高清视频帧**，置信度初筛门限设为 $\\tau = 0.20$（兼顾远距小目标召回），NMS IoU 阈值设为 $0.45$。所有时延打点均为 RTX 5070 GPU 连续运行实测平均值：
 
-| 模型代号 | 架构特征 | 参数量 (M) | FLOPs (G) | 模型大小 (MB) | mAP@50 (%) | 极小目标召回 (%) | 整体召回率 (%) | F1 得分 (%) | GPU推理时延 (ms) | 端到端总时延 (ms) | 系统帧率 (FPS) |
+| 模型代号 | 架构特征 | 参数量 (M) | FLOPs (G) | 模型大小 (MB) | mAP@50 (%) | 小目标召回 (%) | 整体召回率 (%) | F1 得分 (%) | GPU推理时延 (ms) | 端到端总时延 (ms) | 系统帧率 (FPS) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | **YOLOv8n** | C2f 传统卷积 | 3.2 | 8.7 | 12.8 | **{v8n['map_50']}** | {v8n['recall_tiny']} | {v8n['recall_overall']} | {v8n['f1_score']} | {v8n['t_infer_ms']} | {v8n['t_total_ms']} | {v8n['fps']} |
 | **YOLOv8s** | C2f 传统卷积 | 11.2 | 28.6 | 44.8 | **{v8s['map_50']}** | {v8s['recall_tiny']} | {v8s['recall_overall']} | {v8s['f1_score']} | {v8s['t_infer_ms']} | {v8s['t_total_ms']} | {v8s['fps']} |
 | **YOLO11n** | C3k2+C2PSA | 2.6 | 6.5 | 10.7 | **{v11n['map_50']}** | {v11n['recall_tiny']} | {v11n['recall_overall']} | {v11n['f1_score']} | {v11n['t_infer_ms']} | {v11n['t_total_ms']} | {v11n['fps']} |
 | **YOLO11s** | C3k2+C2PSA | 9.4 | 21.5 | 38.0 | **{v11s['map_50']}** | {v11s['recall_tiny']} | {v11s['recall_overall']} | {v11s['f1_score']} | {v11s['t_infer_ms']} | {v11s['t_total_ms']} | {v11s['fps']} |
 
-> **数据落盘标记**：完整逐帧预测坐标、IoU 匹配详情及原始时间序列数据保存在 [tables/2x2_ablation_summary.csv](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/消融实验_YOLO多模型性能评估/tables/2x2_ablation_summary.csv) 与 [raw_data/](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/消融实验_YOLO多模型性能评估/raw_data) 中。
+> **数据落盘标记**：完整逐帧预测坐标、IoU 匹配详情及原始时间序列数据保存在 `tables/2x2_ablation_summary.csv` 与 `raw_data/` 中。
 
 ---
 
-## 三、 实验深度分析与学术洞见
+## 三、 实验深度分析
 
 ### 3.1 代际演进效应（YOLOv8 ➔ YOLO11）
 * **计算效率跃升**：在同量级的 Nano 尺度下，YOLO11n 参数量较 YOLOv8n **降低 18.8%**（由 3.2M 降至 2.6M），FLOPs **降低 25.3%**（由 8.7G 降至 6.5G）；在 Small 尺度下，YOLO11s 参数量较 YOLOv8s **减少 16.1%**（9.4M vs 11.2M）。这证明了 YOLO11 采用的深度可分离 C3k2 结构在算力开销上具有压倒性优势；
@@ -619,31 +619,31 @@ def generate_thesis_report(summaries):
 
 ---
 
-## 四、 最终选型论证结论（硕士论文选型答辩陈述）
+## 四、 最终选型结论
 
-基于上述 2,600 帧实测消融数据，本课题做出如下**层次化选型决策**：
+基于上述 2,600 帧实测消融数据，工程检测模型选型结论如下：
 
 1. **核心生产主力模型确立：【YOLO11s】（选型首选）**
-   * **论证依据**：在四款候选模型中，YOLO11s 取得了 **最高综合精度（mAP@50 达到 {v11s['map_50']}%）** 与 **最强极小目标召回率（{v11s['recall_tiny']}%）**；同时，得益于现代 GPU 架构对融合算子的高度优化，其 **{v11s['t_infer_ms']} ms** 的超低时延完全满足光电云台毫秒级伺服响应要求。因此，选定 YOLO11s 作为光电云台系统的**默认主力感知算法**。
-2. **极速与计算受限场景备选模型：【YOLO11n】**
-   * **论证依据**：当系统运行于高负载后台多路任务、或在后续向功耗严苛的移动边缘端芯片移植初期，YOLO11n 以仅 **{v11n['t_infer_ms']} ms** 的极致推断速度和 2.6M 的微小体积，提供 **{v11n['fps']} FPS** 的超高刷新率，作为极低功耗模式下的降级备选。
-3. **彻底弃用方案：YOLOv8 全系**
-   * 实验表明，在相同或更低的计算开销下，YOLO11 全面展现出精度与算力的双重代际代差，因此在系统选型中对 YOLOv8 系列予以彻底淘汰。
+   * **论证依据**：在四款候选模型中，YOLO11s 取得了 **最高综合精度（mAP@50 达到 {v11s['map_50']}%）** 与 **最强小目标召回率（{v11s['recall_tiny']}%）**；同时，其 **{v11s['t_infer_ms']} ms** 的低时延满足光电云台毫秒级伺服响应要求。选定 YOLO11s 作为光电云台系统的**默认主力检测模型**。
+2. **高速与计算受限场景备选模型：【YOLO11n】**
+   * **论证依据**：在高负载或边缘端低功耗运行模式下，YOLO11n 以 **{v11n['t_infer_ms']} ms** 推理速度和 2.6M 参数体积提供 **{v11n['fps']} FPS** 吞吐，作为轻量备选模型。
+3. **弃用方案：YOLOv8 全系**
+   * 在同等或更低计算开销下，YOLO11 在精度与时延上均优于 YOLOv8，系统主力检测模型统一选用 YOLO11 系列。
 
 ---
 
-## 五、 配套科研图表索引
+## 五、 配套图表索引
 
-| 序号 | 科研图表名称 | 对应生成文件 | 在学位论文中的图号映射 |
+| 序号 | 图表名称 | 对应生成文件 | 说明 |
 | :---: | :--- | :--- | :--- |
-| **图 1** | YOLO 4 模型 P-R 曲线消融对比图 | [figures/pr_curves_ablation.png](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/消融实验_YOLO多模型性能评估/figures/pr_curves_ablation.png) | 图 2-4 模型 P-R 性能包络线 |
-| **图 2** | 精度-推理时延帕累托前沿分布图 | [figures/latency_vs_map.png](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/消融实验_YOLO多模型性能评估/figures/latency_vs_map.png) | 图 2-5 算力与精度权衡气泡图 |
-| **图 3** | 多尺度（极小/中小/中大）无人机召回对比图 | [figures/scale_ablation_bars.png](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/消融实验_YOLO多模型性能评估/figures/scale_ablation_bars.png) | 图 2-6 目标尺度鲁棒性消融柱状图 |
+| **图 1** | YOLO 4 模型 P-R 曲线消融对比图 | `figures/pr_curves_ablation.png` | 模型 P-R 性能包络线 |
+| **图 2** | 精度-推理时延帕累托前沿分布图 | `figures/latency_vs_map.png` | 算力与精度权衡气泡图 |
+| **图 3** | 多尺度（小/中小/中大）无人机召回对比图 | `figures/scale_ablation_bars.png` | 目标尺度鲁棒性消融柱状图 |
 """
 
     with open(report_path, "w", encoding="utf-8") as f:
         f.write(report_content)
-    print(f"[+] 硕士论文专用 2x2 消融对比与选型论证长篇报告已生成: {report_path}")
+    print(f"[+] 2x2 消融对比与选型评测报告已生成: {report_path}")
 
 if __name__ == "__main__":
     main()

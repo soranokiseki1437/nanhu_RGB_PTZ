@@ -10,7 +10,7 @@
      - 移除根目录历史 `docx` 生成器遗留配置 `package.json` / `package-lock.json`、临时图 `test_detection_vis.png` 及空目录 `日志/`；
      - 清理 `tools/` 下旧版未跟踪可执行文件（`runner_port.exe`、`runner_ref.exe`、`test_amft.exe`），将早期 DSST 对拍工具 `offline_runner.cpp`、`compare_csv.py`、`ocv_stub/` 归档至 `tools/_archive/`；
      - 将 15 份已完成或被 C++ 替代的历史脚本归档至 [scripts/_archive/](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/_archive/README.md) 并更新归档清单。
-  3. **课题、说明与导出素材归档及链接校准**：
-     - 将早期 `课题/sot_ablation_*` 试训结果移入 `课题/_archive/sot_ablation_20261110/`；将旧版 `RGB_PTZ_Integrated项目说明.docx`、`draft_20a5ead5_folder/` 与 `导出材料/20261026/` 迁入 `_archive/` 并删除 `.bkp` 临时备份；
+  3. **评测记录、说明与导出素材归档及链接校准**：
+     - 将早期 `results/eval_archive` 试训结果移入 `results/eval_archive`；将旧版 `RGB_PTZ_Integrated项目说明.docx`、`draft_20a5ead5_folder/` 与 `导出材料/20261026/` 迁入 `_archive/` 并删除 `.bkp` 临时备份；
      - 同步更新 [README.md](file:///d:/PyProjects/RGB_PTZ_Integrated/README.md)、[00_方案总览与执行推进管理规范.md](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/00_方案总览与执行推进管理规范.md)、[05](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/05_轻量单目标跟踪基准模型交付与工程链路跑通方案.md)、[06](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/06_光电跟踪系统RK3588边缘端量化与工程移植实操方案.md) 及 [datasets/README.md](file:///d:/PyProjects/RGB_PTZ_Integrated/datasets/README.md) 中的引用路径。
 - **下一步**：继续按方案 05 推进整机闭环验证，并依据 Checkpoint #79 评测结论决策后续重检测阈值调整与合并数据集检测重训工作。

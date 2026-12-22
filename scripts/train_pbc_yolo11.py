@@ -49,15 +49,8 @@ register_pbc_modules()
 from ultralytics import YOLO  # noqa: E402
 from ultralytics.utils.torch_utils import get_flops  # noqa: E402
 
-# Auto-detect standalone transfer workspace (G:\yolo or Ubuntu ~/yolo) vs main Windows repo
-_PORTABLE_CFG_DIR = os.path.join(BASE_DIR, "configs", "pbc_yolo11")
-_REPO_RESEARCH_DIR = os.path.join(BASE_DIR, "课题", "yolov11改进研究工作区")
-if os.path.isdir(_PORTABLE_CFG_DIR):
-    CONFIGS_DIR = _PORTABLE_CFG_DIR
-    EXP_OUT_DIR = os.path.join(BASE_DIR, "runs", "detect_uav", "pbc_summary")
-else:
-    CONFIGS_DIR = os.path.join(_REPO_RESEARCH_DIR, "configs")
-    EXP_OUT_DIR = os.path.join(_REPO_RESEARCH_DIR, "experiments")
+CONFIGS_DIR = os.path.join(BASE_DIR, "configs", "pbc_yolo11")
+EXP_OUT_DIR = os.path.join(BASE_DIR, "runs", "detect_uav", "pbc_summary")
 
 RUNS_ROOT = os.path.join(BASE_DIR, "runs", "detect_uav", "pbc_ablation")
 WEIGHTS_SCRATCH_DIR = os.path.join(BASE_DIR, "weights", "scratch")

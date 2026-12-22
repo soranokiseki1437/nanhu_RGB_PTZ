@@ -117,10 +117,10 @@ RGB_PTZ_Integrated/
 
 | 方案编号 | 方案名称 | 当前状态 | 达成成果 / 核心目标 |
 | :---: | :--- | :---: | :--- |
-| **01** | [Windows平台深度学习目标检测引擎接入方案](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/archive/01_Windows平台深度学习目标检测与跟踪集成实操方案.md) | 🟢 **已全面闭环（已归档）** | DirectML 3.06ms 极速底座打通，5/5 项全景体检全部 PASS |
-| **02** | [基于自适应多特征融合(AMFT)的协同实操方案](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/archive/02_基于自适应多特征融合(AMFT)的光电云台检测-跟踪协同实操方案.md) | 🟢 **已全面闭环（已归档）** | AMFT 状态机落地，0 FPS 冷态待机与单次唤醒闭环验收 PASS |
-| **03** | [YOLO空域检测模型重训与动态切换实操方案](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/archive/03_YOLO多模型(v8n_11n_11s)性能横评与动态切换实操方案.md) | 🟢 **已全面闭环（已归档）** | `Anti-UAV-Merged` 300 轮重训 YOLO11n/11s 静态 ONNX 交付，C++ 免重启动态热切换 |
-| **04** | [光电云台变焦尺度自适应与目标重捕恢复实操方案](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/archive/04_光电云台变焦尺度自适应与目标重捕恢复实操方案.md) | 🟢 **已实施闭环（已归档）** | 变焦双触发校准、OCCLUDED/LOST分级重捕、长宽比滤波与伺服软启动代码落地 |
+| **01** | `Windows平台深度学习目标检测引擎接入方案` | 🟢 **已全面闭环（已归档）** | DirectML 3.06ms 极速底座打通，5/5 项全景体检全部 PASS |
+| **02** | `基于自适应多特征融合(AMFT)的协同实操方案`的光电云台检测-跟踪协同实操方案.md) | 🟢 **已全面闭环（已归档）** | AMFT 状态机落地，0 FPS 冷态待机与单次唤醒闭环验收 PASS |
+| **03** | `YOLO空域检测模型重训与动态切换实操方案`性能横评与动态切换实操方案.md) | 🟢 **已全面闭环（已归档）** | `Anti-UAV-Merged` 300 轮重训 YOLO11n/11s 静态 ONNX 交付，C++ 免重启动态热切换 |
+| **04** | `光电云台变焦尺度自适应与目标重捕恢复实操方案` | 🟢 **已实施闭环（已归档）** | 变焦双触发校准、OCCLUDED/LOST分级重捕、长宽比滤波与伺服软启动代码落地 |
 | **05** | [基于LightTrack原版轻量深度跟踪基准模型交付与工程链路跑通方案](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/05_轻量单目标跟踪基准模型交付与工程链路跑通方案.md) | 🟡 **进行中 (代码接入就绪，待验证)** | 纯静态双输入 ONNX 导出，C++ ISotTracker/OnnxSotTracker 双内核分派接入主工程 |
 | **06** | [光电跟踪系统RK3588边缘端量化与工程移植实操方案](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/06_光电跟踪系统RK3588边缘端量化与工程移植实操方案.md) | ⚪ **工程落地规划 (Planned)** | INT8 RKNN 模型量化、NPU 三核亲和性调度与 ARM64 闭环 |
 | **07** | [后续创新规划（轻量跟踪架构深度创新与多基准消融总控方案）](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/07_后续创新规划.md) | ⚪ **规划储备 (尚未实现)** | 自研 Rep-LightBackbone 结构重参数化、MFFN 细节融合、DAC-Head 动态头与多基准消融 |

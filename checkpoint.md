@@ -219,7 +219,7 @@ flowchart LR
 - [x] **05-1 原版静态 ONNX 导出与张量校验**：导出 `lighttrack_template.onnx`、`lighttrack_search_256.onnx`、`lighttrack_search_288.onnx` 纯静态双输入计算图（opset 17）。
 - [x] **05-2 C++ 抽象与推理引擎实现**：实现 `ISotTracker` 抽象接口与 `OnnxSotTracker` DirectML 驱动，对齐 Python 预处理、后处理与窗惩罚。
 - [x] **05-3 双内核分派与界面集成**：`ObjectTracker` 支持 `KERNEL_DSST` 与 `KERNEL_LIGHTTRACK` 动态切换，UI 集成内核选择与配置存盘。
-- [x] **05-4 工程实施规范归档**：逐包代码实施与离线评测规范归档至 [待执行方案/archive/Qt上位机嵌入LightTrack轻量单目标跟踪算法执行方案.md](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/archive/Qt上位机嵌入LightTrack轻量单目标跟踪算法执行方案.md)。
+- [x] **05-4 工程实施规范归档**：逐包代码实施与离线评测规范归档至 `待执行方案/archive/Qt上位机嵌入LightTrack轻量单目标跟踪算法执行方案.md`。
 - [ ] **05-5 序列与长稳回归验证**：在 DUT Anti-UAV 20 组真机序列上执行闭环基准打点与长稳验证。
 - [ ] **05-6 实机外场动态目标跟踪与机电伺服闭环验证**：连接相机与云台开展外场实机跟踪与闭环延迟评测。
 

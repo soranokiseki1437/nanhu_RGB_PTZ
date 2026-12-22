@@ -3,7 +3,7 @@
 生成真实远距离、弱小目标（远场景）无人机检测推断可视化图集
 包含：
   1. 6 组典型远场景（蓝天、浓云、地平线杂波、低对比度微弱目标）
-  2. 采用顶刊学术“全景大图 + 局部高倍放大特写画中画 (Zoom-in Inset)”画法
+  2. 采用“全景大图 + 局部高倍放大特写画中画 (Zoom-in Inset)”画法
   3. 输出高精汇总大图: figures/12_distant_uav_detections_gallery.png
   4. 输出各单帧高清大图至: figures/distant_samples/
 """
@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 from ultralytics import YOLO
 
 BASE_DIR = r"d:\PyProjects\RGB_PTZ_Integrated"
-TARGET_DIR = os.path.join(BASE_DIR, r"课题\论文碎片材料\02_YOLO可见光反无人机目标检测训练与消融实验研究")
+TARGET_DIR = os.path.join(BASE_DIR, r"results\yolo_distant_gallery")
 FIG_DIR = os.path.join(TARGET_DIR, "figures")
 SAMPLES_DIR = os.path.join(FIG_DIR, "distant_samples")
 

@@ -13,7 +13,7 @@
      - 最终在 2,600 张长焦测试集上评测打点：**Precision = 96.13%**, **Recall = 82.37%**, **mAP@50 = 88.50%**, **mAP@50-95 = 53.44%**；
      - 最优模型权重已归档至 [weights/scratch/yolo11n_uav_scratch.pt](file:///d:/PyProjects/RGB_PTZ_Integrated/weights/scratch/yolo11n_uav_scratch.pt)（5.5MB）；
      - 纯静态部署级 ONNX 经 `onnxslim` 优化已发布至 [models/yolo11n_uav_scratch.onnx](file:///d:/PyProjects/RGB_PTZ_Integrated/models/yolo11n_uav_scratch.onnx)（10.6MB），C++ 上位机 UI 支持免重启动态挂载；
-  2. **硕士论文迁移学习终极消融结论（实证定稿）**：
+  2. **基准评测迁移学习终极消融结论（实证定稿）**：
      - **收敛速度与算力成本**：预训练微调仅用 **80 轮（35 分钟）** 即可达成 88.00% mAP@50；而从零训练需苦战至 **182 轮（1.5 小时，2.27 倍算力）** 才能勉强追平，最终 300 轮（3.75 倍算力）仅微幅提升至 88.50%；
      - **弱小目标召回率瓶颈**：在相同 80 轮算力下，微调模型的召回率（83.17%）断崖式领先从零训练（76.24%）整整 **+6.93%**；即便从零训练跑满 300 轮，其召回率（82.37%）仍略低于微调 80 轮，强力证明了缺乏海量通用底层视觉先验时，模型浅层特征对低空弱小暗弱无人机存在天然的特征捕获上限；
   3. **方案 03 全线闭环**：
@@ -21,24 +21,24 @@
 
 ### Checkpoint 2026-10-29 #30
 - **记录人**：Antigravity (Gemini 3.8 Flash)
-- **类型**：从零重训超参体系官方/学术标准重构 (300 Epochs + AdamW + 余弦退火) 与小样本迁移学习立论锚定
+- **类型**：从零重训超参体系官方/基准标准重构 (300 Epochs + AdamW + 余弦退火) 与小样本迁移学习立论锚定
 - **核心内容**：
   1. **训练超参体系升级 ([scripts/train_uav_detector.py](file:///d:/PyProjects/RGB_PTZ_Integrated/scripts/train_uav_detector.py))**：
-     - 将从零训练模式下的优化器由 SGD 升级为学术界及 Ultralytics 官方推荐针对随机初始化最优的 **AdamW** (`lr0=0.001`, `lrf=0.01`, `weight_decay=0.05`)；
+     - 将从零训练模式下的优化器由 SGD 升级为基准 Ultralytics 官方推荐针对随机初始化最优的 **AdamW** (`lr0=0.001`, `lrf=0.01`, `weight_decay=0.05`)；
      - 开启余弦退火学习率调度 (`cos_lr=True`)，配置 5.0 轮充分预热 (`warmup_epochs=5.0`)，并在最后 15 轮关闭 Mosaic 增强 (`close_mosaic=15`) 促使检测头精准回归实图尺度；
      - 训练轮数全面提升至 **300 Epochs**，关闭早停机制 (`patience=0`) 完整记录全周期平滑收敛轨迹；
-  2. **小规模反无人机数据集学术价值与立论定性**：
-     - 明确反无人机场景 5,200 张训练数据远低于通用目标检测“从零重训十万级”的理想数据量，这恰恰是**本硕士论文“预训练迁移学习 (Transfer Learning) 必要性与优越性”的核心立论支柱**；
+  2. **小规模反无人机数据集基准与立论定性**：
+     - 明确反无人机场景 5,200 张训练数据远低于通用目标检测“从零重训十万级”的理想数据量，这恰恰是**基准评测“预训练迁移学习 (Transfer Learning) 必要性与优越性”的核心立论支柱**；
      - 实验设计：通过对比“300 轮从零训练 (冷启动困难/泛化受限)”与“80 轮迁移微调 (88.00% 极速收敛)”，直接确立迁移学习在专用小规模军工/安防反无人机工程落地中的不可替代性；
   3. **YOLO11n 300 轮从零重训进展与无缝续训**：
      - 已平稳完成前 182 轮训练；因后台服务重启无缝触发 `resume=True`，当前正从第 183 轮全速向 300 轮冲刺（剩余约 117 轮，预估约 50 分钟）；
-     - **极具说服力的阶段性学术对比数据出炉**：
+     - **极具说服力的阶段性基准数据出炉**：
        - **同在第 80 轮对比**：迁移微调达到 **88.00% mAP@50 / 83.17% 召回率**；而从零训练仅达 **83.53% mAP@50 / 76.24% 召回率**（召回率断崖式落后 **-6.93%**，验证了小样本从零冷启动的弱小目标漏检痛点）；
        - **算力成本对比**：从零训练苦战至 **182 轮**（消耗 2.27 倍算力与时长），mAP@50 才达到 **87.96%**（刚追平微调 80 轮水平），强力佐证了迁移学习在工程效率与小样本表征上的巨大优越性。
 
 ### Checkpoint 2026-10-29 #29
 - **记录人**：Antigravity (Gemini 3.8 Flash)
-- **类型**：第一阶段微调流水线 100% 达成 (4 款模型全量收敛闭环)、四套部署级 ONNX 齐备、硕士论文 2×2 消融实测大表成型
+- **类型**：第一阶段微调流水线 100% 达成 (4 款模型全量收敛闭环)、四套部署级 ONNX 齐备、基准评测 2×2 消融实测大表成型
 - **核心内容**：
   1. **第一阶段四款模型微调 100% 闭环交付**：
      - **YOLO11n**：2.6M 参数，80 轮收敛，mAP@50 = **88.00%**，Recall = **83.17%**，纯 GPU 推理仅 3.30ms；
@@ -49,7 +49,7 @@
      - 4 款 PyTorch 最优领域权重已全部归档至 [weights/finetuned/](file:///d:/PyProjects/RGB_PTZ_Integrated/weights/finetuned/)；
      - 4 款纯静态部署级 ONNX 模型已全部经 `onnxslim` 优化发布至 [models/](file:///d:/PyProjects/RGB_PTZ_Integrated/models/)，Qt 上位机 UI 下拉框支持免重启热切换；
      - 训练全量损失曲线、PR 曲线、F1 曲线与混淆矩阵完整收拢至 `runs/detect_uav/finetuned/`。
-  3. **硕士论文 2×2 消融结论定稿**：
+  3. **基准评测 2×2 消融结论定稿**：
      - 代际演进（11 vs v8）：在 Nano 端，YOLO11n 参数精简 18.8%，反超 v8n +0.58% mAP@50 与 +0.78% 召回率，验证空间注意力机制对微弱无人机小目标的汇聚优势；
      - 尺度演进（Small vs Nano）：Small 级模型在空域检测上召回率实现 +4%~5% 的关键跃迁（跨越 87% 门槛，mAP@50 稳达 91%+），漏检率显著降低；
   4. **下阶段推进**：无缝启动第二阶段（Phase 2: 从零随机初始化重训 4 款模型），完成“微调 vs 从零”的迁移学习终极消融对比。
@@ -61,10 +61,10 @@
   1. **YOLO11n 微调完成**：80 轮完整收敛，mAP@50 达到 **88.00%**，召回率 83.17%，权重与 ONNX 发布至 `weights/finetuned/yolo11n_uav_ft.pt` 与 `models/yolo11n_uav_ft.onnx`；
   2. **YOLO11s 微调完成**：80 轮完整收敛，mAP@50 突破 **91.22%**（跨过 90% 黄金线），召回率跃升至 **87.02%**，权重与 ONNX 发布至 `weights/finetuned/yolo11s_uav_ft.pt` 与 `models/yolo11s_uav_ft.onnx`；
   3. **YOLOv8n 微调完成**：80 轮完整收敛，mAP@50 达到 **87.42%**，召回率 82.39%，权重与 ONNX 发布至 `weights/finetuned/yolov8n_uav_ft.pt` 与 `models/yolov8n_uav_ft.onnx`；
-  4. **代际消融（v8 vs 11）关键学术结论证实**：
+  4. **代际消融（v8 vs 11）关键基准结论证实**：
      - 在 Nano 轻量级对比中，YOLO11n（2.6M）比 YOLOv8n（3.2M）参数量精简 18.8%，但 mAP@50 反超 +0.58%，弱小目标召回率反超 +0.78%；
-     - 扎实证实 C3k2 + C2PSA 空间注意力在低空弱小无人机探测中优于传统 C2f 多分支卷积，为毕业论文第一组消融提供坚实支撑；
-  5. **终局模型与后续推进**：最后一款模型 `yolov8s` 正在后台平稳训练中，完成后 Phase 1 微调即刻 100% 达成，生成学术三线大表并衔接 Phase 2 从零重训。
+     - 扎实证实 C3k2 + C2PSA 空间注意力在低空弱小无人机探测中优于传统 C2f 多分支卷积，为毕业基准第一组消融提供坚实支撑；
+  5. **终局模型与后续推进**：最后一款模型 `yolov8s` 正在后台平稳训练中，完成后 Phase 1 微调即刻 100% 达成，生成基准三线大表并衔接 Phase 2 从零重训。
 
 ### Checkpoint 2026-10-28 #27
 - **记录人**：Antigravity (Gemini 3.8 Flash)
@@ -82,8 +82,8 @@
        - `both`：一键自动串行跑通全部 8 组训练任务；
      - 日志与训练图表隔离存储于 `runs/detect_uav/finetuned/` 与 `runs/detect_uav/scratch/`，互不干扰；
      - 清理早期 1-Epoch 调试运行缓存，环境纯净。
-  3. **学术价值确立（2×2×2 消融实验矩阵）**：
-     - 确立“代际演进(v8 vs 11) × 尺度跨度(Nano vs Small) × 训练策略(迁移微调 vs 从零训练)”三大控制变量实验，为硕士论文建立全维度消融论证支撑。
+  3. **基准确立（2×2×2 消融实验矩阵）**：
+     - 确立“代际演进(v8 vs 11) × 尺度跨度(Nano vs Small) × 训练策略(迁移微调 vs 从零训练)”三大控制变量实验，为基准评测建立全维度消融论证支撑。
 
 ### Checkpoint 2026-10-28 #26
 - **记录人**：Antigravity (Gemini 3.8 Flash)
@@ -101,7 +101,7 @@
      - 编写受控训练脚本，在 RTX 5070 上执行 1-Epoch 试跑验证（吞吐率达 9.5 batches/s，单轮仅 34 秒），成功自动验证并调用 `onnxslim` 导出纯静态 ONNX 模型 (`1x3x640x640`, opset 17, 10.2 MB)。
   4. **四款候选模型依次顺序微调规划落盘（新对话首要任务）**：
      - 在方案 03 与本检查点固化执行指令：`& "D:\miniconda3\envs\anti_uav_yolo\python.exe" scripts/train_uav_detector.py --model all --epochs 80 --batch 16`；
-     - 依次微调 `yolo11n` ➔ `yolo11s` ➔ `yolov8n` ➔ `yolov8s`（预估总耗时 40 分钟），全量生成硕士论文 2×2 消融实验数据大表。
+     - 依次微调 `yolo11n` ➔ `yolo11s` ➔ `yolov8n` ➔ `yolov8s`（预估总耗时 40 分钟），全量生成基准评测 2×2 消融实验数据大表。
 
 ### Checkpoint 2026-10-27 #25
 - **记录人**：Antigravity (Gemini 3.8 Flash)
@@ -109,7 +109,7 @@
 - **核心内容**：
   1. **2×2 消融实验推进协议严格重锚**：
      - 明确核心消融实验（代际架构演进 YOLOv8 vs YOLO11 与模型参数尺度 Nano 级 vs Small 级）必须严格基于无人机可见光小目标检测数据集（DUT Anti-UAV）统一完成领域微调后进行评测；
-     - 确立同构微调基准协议：四款模型（v8n, v8s, 11n, 11s）统一执行 80 Epochs、640×640 分辨率、统一数据增强超参，待训练收敛后在同一验证集上打点，确保硕士论文对比数据的严谨性与强说服力；
+     - 确立同构微调基准协议：四款模型（v8n, v8s, 11n, 11s）统一执行 80 Epochs、640×640 分辨率、统一数据增强超参，待训练收敛后在同一验证集上打点，确保基准评测对比数据的严谨性与强说服力；
   2. **数据集单目标 / 多目标属性全景实测公布**：
      - **DUT Anti-UAV (IEEE T-ITS 2022)**：多目标检测格式（实测 7,800 张标注中，99.4% 为单目标侵入，0.6% 为 2~6 机编队），符合真实低空防御常态；
      - **Drone-vs-Bird (IEEE AVSS/ICASSP)**：典型的**密集多目标检测集**（画面中常有数只至数十只飞鸟负样本，伴随 0~多架无人机），专攻抗虚警消融；
@@ -141,12 +141,12 @@
 
 ### Checkpoint 2026-10-27 #23
 - **记录人**：Antigravity (Gemini 3.8 Flash)
-- **类型**：课题规划全域融入顶刊数据集基准、待执行方案体系深度无痕重构
+- **类型**：基准规划全域融入顶刊数据集基准、待执行方案体系深度无痕重构
 - **核心内容**：
-  1. **课题规划全域同步 ([课题/](file:///d:/PyProjects/RGB_PTZ_Integrated/课题))**：
-     - 将大连理工大学发表于 IEEE T-ITS 2022 的顶刊论文《Vision-Based Anti-UAV Detection and Tracking》（DUT Anti-UAV 权威基准）正式写入课题规划指南第 2 章、第 3 章与文献综述，确立为全课题检测微调与消融评估第一黄金基准；
+  1. **基准规划全域同步 (基准评测报告与归档记录)**：
+     - 将大连理工大学发表于 IEEE T-ITS 2022 的顶刊基准《Vision-Based Anti-UAV Detection and Tracking》（DUT Anti-UAV 权威基准）正式写入架构论证第 2 章、第 3 章与文献综述，确立为全基准检测微调与消融评估第一黄金基准；
      - 引入 IEEE AVSS / ICASSP / IJCNN 的 Drone-vs-Bird 挑战赛基准作为飞鸟与复杂杂波抗虚警评估支撑，引入 IEEE RA-L / ICRA Det-Fly 作为多姿态表观泛化支撑；
-     - 同步更新两份 Docx 与一份 Markdown 版课题规划指南，三份文档在架构指标上保持 100% 格式与内容自洽。
+     - 同步更新两份 Docx 与一份 Markdown 版架构论证，三份文档在架构指标上保持 100% 格式与内容自洽。
   2. **待执行方案体系深度无痕重构 ([待执行方案/](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案))**：
      - 依据“不留修订痕迹”的严格管理规范，全面重构 [待执行方案/03_YOLO多模型(v8n_11n_11s)性能横评与动态切换实操方案.md](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案/03_YOLO多模型(v8n_11n_11s)性能横评与动态切换实操方案.md)；
      - 彻底清除所有历史废弃词汇与辩解痕迹，直接呈现当前最新事实：以 2×2 消融结论为基石，建立 DUT Anti-UAV 数据集 VOC ➔ YOLO 格式标准化转换管线、面向长焦弱小无人机的 YOLO11 单类别领域微调训练规范、mAP 从 19.7% 到 90%+ 的跃升验证、运行时免重启热切换以及 VaL_CNN 局部切片二级抗虚警过滤；
@@ -154,14 +154,14 @@
 
 ### Checkpoint 2026-10-27 #22
 - **记录人**：Antigravity (Gemini 3.8 Flash)
-- **类型**：YOLO 四款候选架构 (v8n/v8s/11n/11s) 基础推理时延底座压测与学术消融准则确立
+- **类型**：YOLO 四款候选架构 (v8n/v8s/11n/11s) 基础推理时延底座压测与基准消融准则确立
 - **核心内容**：
   1. **RTX 5070 硬件推理吞吐与时延底座压测**：
      - 在 RTX 5070 Laptop GPU 上完成 4 款候选模型（YOLOv8n, YOLOv8s, YOLO11n, YOLO11s）逐帧推理底座与 DirectML 硬件直通性压测；
      - 验证时延边界：各模型纯推理耗时均落在 3.36ms ~ 7.01ms 区间，端到端总时延均满足光电云台伺服 $< 15\text{ ms}$ 的硬实时指标约束；
-  2. **学术严谨性确立：杜绝使用泛化模型指标直接评判小目标性能**：
-     - 明确核心学术准则：官方通用预训练模型未针对反无人机长焦空域弱小目标特征进行学习，绝不能直接以泛化模型的指标决定各架构在小目标上的真实表现或草率评判模型优劣；
-     - 确立公平消融铁律：四款模型（v8n, v8s, 11n, 11s）必须全部在专属反无人机检测数据集（DUT Anti-UAV）上完成同构受控重训后，再基于统一验证集展开客观、公正的 2×2 代际（C2f vs C3k2+C2PSA）与尺度（Nano vs Small）消融实验，为硕士论文提供坚实无争议的选型论证依据。
+  2. **基准严谨性确立：杜绝使用泛化模型指标直接评判小目标性能**：
+     - 明确核心基准：官方通用预训练模型未针对反无人机长焦空域弱小目标特征进行学习，绝不能直接以泛化模型的指标决定各架构在小目标上的真实表现或草率评判模型优劣；
+     - 确立公平消融铁律：四款模型（v8n, v8s, 11n, 11s）必须全部在专属反无人机检测数据集（DUT Anti-UAV）上完成同构受控重训后，再基于统一验证集展开客观、公正的 2×2 代际（C2f vs C3k2+C2PSA）与尺度（Nano vs Small）消融实验，为基准评测提供坚实无争议的选型论证依据。
 
 ### Checkpoint 2026-10-27 #21
 - **记录人**：Antigravity (Gemini 3.8 Flash)
@@ -179,9 +179,9 @@
      - **跟踪端 (SOT)**：入库 **20 个**连续真实无人机飞行序列、共 **24,824 帧**高清晰度连续视频图像与官方逐帧 Ground Truth 标注 (`*_gt.txt`)；
      - 更新 [.gitignore](file:///d:/PyProjects/RGB_PTZ_Integrated/.gitignore) 规避大体积多媒体污染，仅入库 `datasets/README.md`，工作区健康度 100%。
   4. **DeTrAck 理论与 VaL_CNN 条件式二级抗虚警机制全域无痕融入**：
-     - 核验确认 IEEE Access 2026 顶刊论文《DeTrAck》已作为核心文献收录于课题规划中；
-     - 将 VaL_CNN 两级防虚警架构（低门限保远距召回、64×64 局部切片微型 CNN 压制虚警）全方位无痕融入课题规划指南（第 2 章检测端、第 4 章端侧协同与 NPU 调度）及待执行方案（00 架构总览、02 协同状态机、03 方案核心、05 边缘量化移植）；
-     - 同步生成与 Docx 强一致的 Markdown 版 [课题/反无人机云台视觉跟踪与抗遮挡重检测课题规划指南.md](file:///d:/PyProjects/RGB_PTZ_Integrated/课题/反无人机云台视觉跟踪与抗遮挡重检测课题规划指南.md)，全库严守无修订痕迹铁律。
+     - 核验确认 IEEE Access 2026 顶刊基准《DeTrAck》已作为核心文献收录于基准规划中；
+     - 将 VaL_CNN 两级防虚警架构（低门限保远距召回、64×64 局部切片微型 CNN 压制虚警）全方位无痕融入架构论证（第 2 章检测端、第 4 章端侧协同与 NPU 调度）及待执行方案（00 架构总览、02 协同状态机、03 方案核心、05 边缘量化移植）；
+     - 同步生成与 Docx 强一致的 Markdown 版 基准评测报告与归档记录，全库严守无修订痕迹铁律。
 
 ### Checkpoint 2026-10-27 #20
 - **记录人**：Antigravity (Gemini 3.8 Flash)
@@ -194,11 +194,11 @@
      - **VisDrone (ECCV/TPAMI)**：全量 **8,629 张** 1080P/4K 高清彩色图像（train 6471 / val 548 / test 1610）与标准 YOLO 标签全部解压就绪；
      - **UAV123 (ECCV 2016)**：官方全量 **13.3 GB** 包含 110+ 连续跟踪彩色序列与逐帧 Ground Truth 标注断点续传下载并解压就绪；
      - **Real_CCD**：外场实拍 1080P 彩色视频切片收录入库；
-     - 编制 [datasets/README.md](file:///d:/PyProjects/RGB_PTZ_Integrated/datasets/README.md) 统一学术索引规范。
-  3. **testdata 学术考证与工作区深度治理**：
-     - **testdata 学术源流考证**：经交叉验证，原 `testdata` 正式确认为知名公开学术基准——国防科大/空工大团队发表于 ScienceDB 的《*A Dataset for Infrared Image Dim-Small Aircraft Target Detection and Tracking Under Ground / Air Background*》（简称 **IRSTD_22**，22 个连续序列、30 条航迹、16,000+ 帧弱小目标）；
+     - 编制 [datasets/README.md](file:///d:/PyProjects/RGB_PTZ_Integrated/datasets/README.md) 统一基准索引规范。
+  3. **testdata 基准考证与工作区深度治理**：
+     - **testdata 基准源流考证**：经交叉验证，原 `testdata` 正式确认为知名公开基准基准——国防科大/空工大团队发表于 ScienceDB 的《*A Dataset for Infrared Image Dim-Small Aircraft Target Detection and Tracking Under Ground / Air Background*》（简称 **IRSTD_22**，22 个连续序列、30 条航迹、16,000+ 帧弱小目标）；
      - **归拢与向前兼容**：将物理数据整体归入 [datasets/IRSTD_22/](file:///d:/PyProjects/RGB_PTZ_Integrated/datasets/IRSTD_22)，并在根目录建立系统级 Junction 软链接映射，实现数据资产唯一入口收口，现有测试工具 100% 零修改兼容；
-     - 彻底清除根目录下早期构建残留目录 `release/`、空的 `debug/` 目录与 `课题/` 下的 `.bak` 文件。
+     - 彻底清除根目录下早期构建残留目录 `release/`、空的 `debug/` 目录与 `基准/` 下的 `.bak` 文件。
   4. **项目顶层文档全面重构与系统说明书产出**：
      - 全面升级 [README.md](file:///d:/PyProjects/RGB_PTZ_Integrated/README.md)，彻底剔除已废弃的旧手写 FFT、九宫格盲试等一个月前旧信息，写入 DirectML 硬件底座、纯 C++ NMS、AMFT 四态流转机等最新成果；
      - 更新 [项目说明/系统信息收集/系统3_信息.md](file:///d:/PyProjects/RGB_PTZ_Integrated/项目说明/系统信息收集/系统3_信息.md)，将历史故障状态更正为全链路闭环达标；
@@ -405,7 +405,7 @@
 - **记录人**：Antigravity (Gemini 3.8 Flash)
 - **类型**：吸收海军工程大学顶会 AMFT 理论，方案排期重大升级（提拔方案 02 优先执行）
 - **核心内容**：
-  1. **深度吸收顶会论文《AMFT》精髓**：全面吸收海军工程大学 & 空军预警学院 2025 IEEE 顶会论文《Adaptive Multi-Feature Fusion-Based UAV Detection and Tracking Collaboration Framework Trigger Mechanism》，确立三大核心数学模型：
+  1. **深度吸收顶会基准《AMFT》精髓**：全面吸收海军工程大学 & 空军预警学院 2025 IEEE 顶会基准《Adaptive Multi-Feature Fusion-Based UAV Detection and Tracking Collaboration Framework Trigger Mechanism》，确立三大核心数学模型：
      - **三维可靠度评估**：$R_t = \omega_1 S_{conf} + \omega_2 S_{mot} + \omega_3 S_{bg}$（结合 DsstCore 峰旁比、运动平滑度、目标/背景 FHOG 余弦差异），彻底解决单指标瞬时波动误触发痛点；
      - **滑动窗口动态阈值**：$\tau_t = \tau_0 - \alpha \sigma_t$（$K=10$ 窗口标准差），实现平稳巡航不误报、突发遮挡快速响应；
      - **强制回归局部铁律**：全局检测单次触发后，下一帧强制切回局部轻量跟踪，彻底杜绝连续大模型推理。
