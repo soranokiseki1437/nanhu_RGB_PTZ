@@ -1375,6 +1375,41 @@
          </property>
         </spacer>
        </item>
+
+       <item>
+        <widget class="QLabel" name="labelLabLogo">
+         <property name="sizePolicy">
+          <sizepolicy hsizetype="Ignored" vsizetype="Fixed">
+           <horstretch>0</horstretch>
+           <verstretch>0</verstretch>
+          </sizepolicy>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>88</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>96</height>
+          </size>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">QLabel#labelLabLogo { background-color: #ffffff; border: 1px solid #d4d4d4; border-radius: 6px; padding: 6px 10px; }</string>
+         </property>
+         <property name="text">
+          <string/>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignmentFlag::AlignCenter</set>
+         </property>
+         <property name="toolTip">
+          <string>南湖之光实验室</string>
+         </property>
+        </widget>
+       </item>
       </layout>
      </widget>
     </widget>

@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/">
+        <file>resources/nanhu_logo.png</file>
+        <file>resources/nanhu_icon.png</file>
+    </qresource>
+</RCC>

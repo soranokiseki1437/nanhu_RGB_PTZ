@@ -12,6 +12,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QThreadPool>
+#include <QEvent>
 #include <chrono>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent)
@@ -283,6 +284,13 @@ void MainWindow::initUI()
 
     // 初始化目标跟踪模块
     initTrackingModule();
+
+    // 加载实验室横幅 Logo，并随右栏尺寸变更等比平滑缩放
+    m_labLogoPixmap.load(QStringLiteral(":/resources/nanhu_logo.png"));
+    if (ui->labelLabLogo) {
+        ui->labelLabLogo->installEventFilter(this);
+        updateLabLogo();
+    }
 
     // 初始化 QSplitter 弹性分栏与折叠参数
     if (ui->splitterMain) {
@@ -1961,5 +1969,31 @@ void MainWindow::on_btnToggleRightPanel_clicked()
             ui->splitterMain->setSizes({leftW, centerW, rightW});
         }
     }
+}
+
+void MainWindow::updateLabLogo()
+{
+    if (!ui->labelLabLogo || m_labLogoPixmap.isNull()) {
+        return;
+    }
+    const QSize logicalSize = ui->labelLabLogo->contentsRect().size();
+    if (logicalSize.width() <= 0 || logicalSize.height() <= 0) {
+        return;
+    }
+    const qreal dpr = ui->labelLabLogo->devicePixelRatioF();
+    QPixmap scaled = m_labLogoPixmap.scaled(
+        logicalSize * dpr,
+        Qt::KeepAspectRatio,
+        Qt::SmoothTransformation);
+    scaled.setDevicePixelRatio(dpr);
+    ui->labelLabLogo->setPixmap(scaled);
+}
+
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == ui->labelLabLogo && event->type() == QEvent::Resize) {
+        updateLabLogo();
+    }
+    return QMainWindow::eventFilter(watched, event);
 }
 

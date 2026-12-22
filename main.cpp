@@ -5,6 +5,7 @@
 #include "logmanager.h"
 
 #include <QApplication>
+#include <QIcon>
 #include <QLoggingCategory>
 
 #include <opencv2/core.hpp>
@@ -12,6 +13,7 @@
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
+    a.setWindowIcon(QIcon(QStringLiteral(":/resources/nanhu_icon.png")));
 
     // Step6：限制 OpenCV 内部线程池，避免与 Qt/解码线程过度争抢 CPU
     cv::setNumThreads(2);

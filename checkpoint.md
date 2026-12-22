@@ -239,12 +239,13 @@ flowchart LR
 
 ## 七、最近检查点记录（Latest Checkpoint Log）
 
-> **归档指引**：历史检查点（#01 ~ #85）已分流至独立小文件 [checkpoints/archive/checkpoint_archive_01_30.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_01_30.md) 至 [checkpoints/archive/checkpoint_archive_85.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_85.md)。本文件遵循轻量原则仅保留当前最新检查点，全量历史演进由 Git 提交记录客观承载。
+> **归档指引**：历史检查点（#01 ~ #86）已分流至独立小文件 [checkpoints/archive/checkpoint_archive_01_30.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_01_30.md) 至 [checkpoints/archive/checkpoint_archive_86.md](file:///d:/PyProjects/RGB_PTZ_Integrated/checkpoints/archive/checkpoint_archive_86.md)。本文件遵循轻量原则仅保留当前最新检查点，全量历史演进由 Git 提交记录客观承载。
 
-### Checkpoint 2026-12-22 #86
+### Checkpoint 2026-12-22 #87
 - **记录人**：Antigravity
-- **类型**：工程仓库结构规整与全链路研发基线核验
+- **类型**：Qt 上位机实验室 Logo 与应用图标集成
 - **核心内容**：
-  1. **检测与重捕基线锁定**：`Anti-UAV-Merged` 300 轮重训 `yolo11n_merged_scratch.onnx`（2.96 ms）与 `yolo11s_merged_scratch.onnx`（4.73 ms）DirectML 推理基线及 7 序列冷重捕门控参数（`areaRatio [0.03, 16.0]`、`SoftKernelOnHighConf`）保持稳定。
-  2. **双内核跟踪与工程文档同步**：`ISotTracker` / `OnnxSotTracker` 双内核架构、Release 构建目标（主工程、`test_amft`、`test_sot_tracker`）与根目录行为准则 [AGENTS.md](file:///d:/PyProjects/RGB_PTZ_Integrated/AGENTS.md)、[README.md](file:///d:/PyProjects/RGB_PTZ_Integrated/README.md)、[待执行方案/](file:///d:/PyProjects/RGB_PTZ_Integrated/待执行方案) 完成一致化对齐。
+  1. **资源提取与制作**：基于 `reference/IMU-Turntable_GPS.zip` 中的 `nanhu.jpg`，裁剪并对称留白生成横幅 `resources/nanhu_logo.png`（2364×566），提取左侧圆形徽标并去底生成 `resources/nanhu_icon.png`（512×512 RGBA）与多尺寸 `resources/nanhu_icon.ico`（16~256 px）。
+  2. **工程与界面接入**：新增 `resources.qrc`，在 `RGB_PTZ_Integrated.pro` 配置 `RESOURCES` 与 `win32: RC_ICONS`；`main.cpp` 设置 `QApplication::setWindowIcon`；`mainwindow.ui` 在右侧栏底部 `groupTrack` 下方增加 `labelLabLogo`，`mainwindow.cpp` 按 `devicePixelRatioF()` 与 `Qt::KeepAspectRatio | Qt::SmoothTransformation` 动态响应缩放。
+  3. **构建与视觉核验**：`build/release/RGB_PTZ_Integrated.exe` 与 `build/app_build/release/RGB_PTZ_Integrated.exe` Release 编译通过（0 错误），嵌入图标组校验为 1，窗口截图确认标题栏图标与右下角横幅显示清晰居中。
 - **下一步**：开展 DUT Anti-UAV 20 序列与外场整机动态跟踪联调（方案 05），同步推进 RK3588 板端 INT8 量化与边缘移植（方案 06）及轻量 SOT 架构重训实验（方案 07）。

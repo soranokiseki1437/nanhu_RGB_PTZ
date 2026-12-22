@@ -62,6 +62,11 @@ HEADERS += \
 FORMS += \
     mainwindow.ui
 
+RESOURCES += \
+    resources.qrc
+
+win32: RC_ICONS = resources/nanhu_icon.ico
+
 
 
 # Default rules for deployment.

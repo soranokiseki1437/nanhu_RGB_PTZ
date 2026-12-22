@@ -182,8 +182,12 @@ private:
     void refreshModelList();
     void refreshTrackKernelList();
     void loadSelectedModel();
+    void updateLabLogo();
+
+    QPixmap m_labLogoPixmap;
 
 protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
     // 鼠标事件（用于框选目标）
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
